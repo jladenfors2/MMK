@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mormorskakan</title>
+<meta name="claude:search" content="En tävlingsapp för en bakningstävling där alla bakar samma femlagerskaka. Man lägger till deltagare, fotograferar varje kakas snittyta, får en bildkvalitetskontroll och en noggrann bedömning av lagrens jämnhet, avgränsning, saftighet och smörkrämens kvalitet. Mörkbrun och smörgul design med en kakbit i fem lager, poängkort och en topplista med pallplatser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100c);--ink:light-dark(#2a1a10,#f3e9d8);--mute:light-dark(#76624f,#b8a58f);
+--panel:light-dark(#f7f1e6,#221811);--line:light-dark(#e4d8c4,#3a2b20);
+--choc:#3b2215;--choc2:#5c3a24;--butter:#f4e2b0;--butter2:#fbf0cf;--acc:#cf2f4b;--acc-ink:#fff;
+--ok:light-dark(#2f7d3c,#7fcf8a);--warn:light-dark(#a86400,#f0b450);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.1;margin:0}
+button,.btn,input,select{font:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--choc2)}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.primary:hover{border-color:#a3203a;background:#b8263f}
+.ghost{border-color:transparent;background:transparent}
+.danger{color:var(--bad)}
+.small{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number]{min-height:44px;font-size:16px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+
+/* Header band */
+header{background:var(--choc);color:var(--butter2)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:28px 0}
+header h1{font-size:clamp(36px,6vw,54px);font-weight:800;color:var(--butter)}
+.lede{margin:10px 0 18px;max-width:46ch;color:#e8d6b0}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:22px}
+.stat b{display:block;font:800 30px/1 Rubik,sans-serif;color:var(--butter)}
+.stat span{font-size:14px;color:#d9c39a}
+.hero svg{width:100%;max-height:230px;display:block}
+nav{display:flex;gap:4px;margin-top:6px}
+nav a{color:#e8d6b0;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:14px 14px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+@media(max-width:720px){.hgrid{grid-template-columns:1fr}.hero{order:-1;max-width:300px}.hero svg{max-height:150px}}
+
+main.wrap{padding-top:28px;padding-bottom:64px}
+.notice{border-radius:14px;padding:12px 16px;margin-bottom:18px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.notice.warn{border-color:var(--warn)}
+section[hidden]{display:none}
+
+/* Participants */
+.addrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.addrow input{flex:1 1 220px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.card{display:grid;grid-template-rows:auto 1fr;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);text-decoration:none;color:inherit}
+.card:hover{border-color:var(--choc2)}
+.thumb{aspect-ratio:4/3;background:var(--panel);display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb svg{width:46%;opacity:.55}
+.cbody{padding:12px 14px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cbody h3{font-size:19px}
+.cbody p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.score{font:800 28px/1 Rubik,sans-serif;color:var(--acc);white-space:nowrap}
+.score small{font-size:13px;color:var(--mute);font-weight:500}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:18px}
+
+/* Cake detail */
+.back{display:inline-flex;min-height:44px;align-items:center;color:var(--mute);font-weight:700;text-decoration:none}
+.khead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 18px}
+.khead h2{font-size:clamp(28px,4vw,40px);margin-right:auto}
+.kgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.kgrid{grid-template-columns:1fr}}
+.viewport{overflow:auto;border-radius:16px;background:var(--panel);max-height:78vh}
+.stage{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+.stage img{display:block;width:100%;height:auto}
+.ovl{position:absolute;inset:0;pointer-events:none}
+.vline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.85);filter:drop-shadow(0 0 1px #000)}
+.bl{position:absolute;left:0;right:0;height:0;border-top:2px solid #ffde59;filter:drop-shadow(0 0 1.5px #000)}
+.bl.edge{border-top-color:#7fe3ff}
+.hd{position:absolute;right:6px;top:-22px;width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:ns-resize;display:grid;place-items:center}
+.hd::after{content:"";width:22px;height:22px;border-radius:50%;background:#ffde59;border:3px solid #000}
+.bl.edge .hd::after{background:#7fe3ff}
+.ll{position:absolute;left:8px;transform:translateY(-50%);background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:800;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.nophoto{display:grid;gap:14px;place-items:center;text-align:center;padding:32px 20px;border:2px dashed var(--line);border-radius:18px}
+.nophoto svg{width:120px}
+.tips{margin:0;padding-left:1.2em;text-align:left;color:var(--mute);font-size:15px}
+.step{border-top:1.5px solid var(--line);padding:18px 0}
+.step:first-child{border-top:0;padding-top:0}
+.step h3{font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.step h3 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--choc);color:var(--butter);font-size:15px;flex:none}
+.qrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.verdict{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:800;margin:6px 0 4px}
+.box{background:var(--panel);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px}
+.box.bad{border:1.5px solid var(--bad);color:var(--ink)}
+.box ul{margin:4px 0 0;padding-left:1.2em}
+.total{display:flex;align-items:baseline;gap:12px;margin:4px 0 14px}
+.total b{font:800 56px/1 Rubik,sans-serif;color:var(--acc)}
+.total span{color:var(--mute)}
+.crit{padding:10px 0;border-bottom:1px solid var(--line)}
+.crit:last-child{border-bottom:0}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ch strong{font-size:16px}
+.ch .v{font:700 20px Rubik,sans-serif;white-space:nowrap}
+.ch .v small{font-size:12px;color:var(--mute);font-weight:500}
+.crit p{margin:2px 0 6px;color:var(--mute);font-size:14px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--choc2)}
+:root[data-theme=dark] .bar i{background:var(--butter)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:var(--butter)}}
+.slider{display:flex;gap:8px;align-items:center;margin-top:6px}
+.slider span{font-size:13px;color:var(--mute);white-space:nowrap}
+.progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
+.lbars{display:grid;gap:3px;margin:10px 0}
+.lb{display:grid;grid-template-columns:6em minmax(0,1fr) 3.8em;white-space:nowrap;gap:8px;align-items:center;font-size:14px}
+.lb .t{height:16px;border-radius:4px;position:relative;background:var(--panel)}
+.lb .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.lb .t::after{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;border-left:2px solid var(--acc)}
+.inl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.inl input{width:8em}
+.list{margin:4px 0;padding-left:1.2em}
+
+/* Top list */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin-bottom:28px}
+.pod{text-align:center;text-decoration:none;color:inherit}
+.pod .ph{aspect-ratio:1;border-radius:50%;overflow:hidden;margin:0 auto 8px;width:min(100%,150px);background:var(--panel);border:4px solid var(--butter);display:grid;place-items:center}
+.pod .ph img{width:100%;height:100%;object-fit:cover}
+.pod .ph svg{width:50%;opacity:.5}
+.pod .blk{background:var(--choc);color:var(--butter);border-radius:14px 14px 0 0;padding:10px 6px;font:800 34px/1 Rubik,sans-serif}
+.pod.p1 .blk{min-height:120px}.pod.p2 .blk{min-height:86px}.pod.p3 .blk{min-height:62px}
+.pod.p1 .ph{border-color:var(--acc)}
+.pod h3{font-size:18px}
+.pod .pts{color:var(--mute);font-size:14px;margin-bottom:8px}
+.rank{display:grid;grid-template-columns:2.4em 56px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rank .pl{font:800 24px Rubik,sans-serif;color:var(--mute);text-align:center}
+.rank .mini{width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--panel)}
+.rank .mini img{width:100%;height:100%;object-fit:cover}
+.rank a{color:inherit;text-decoration:none;font-weight:800}
+.subs{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.subs span{font-size:12px;padding:1px 7px;border-radius:999px;background:var(--panel);color:var(--mute);white-space:nowrap}
+.mv{display:flex;flex-direction:column;gap:2px}
+.mv button{min-height:32px;width:44px;padding:0;border-radius:10px}
+.why{grid-column:3/-1;font-size:14px;color:var(--mute);margin:0}
+@media(max-width:560px){.rank{grid-template-columns:2em 48px minmax(0,1fr) auto}.rank .mv{grid-column:4;grid-row:2;flex-direction:row}.why{grid-column:1/-1}.rank .mini{width:48px;height:48px}}
+.cmp{background:var(--panel);border-radius:18px;padding:18px;margin-top:28px}
+.cmp h3{font-size:22px;margin-bottom:8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+
+/* Dialog */
+.dlg{position:fixed;inset:0;background:rgba(20,10,5,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg[hidden]{display:none}
+.dlg>div{background:var(--bg);border-radius:20px;padding:22px;max-width:420px;width:100%}
+.dlg h3{font-size:22px;margin-bottom:8px}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--choc);color:var(--butter2);padding:12px 18px;border-radius:14px;font-weight:700;z-index:11;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.foot{color:var(--mute);font-size:13px;margin-top:40px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hgrid">
+      <div>
+        <h1>Mormorskakan</h1>
+        <p class="lede">Släkttävlingen där alla bakar samma recept. Fem lager, tre bruna i sockerkaka och två ljusa i smör och socker. Jämnast lager, skarpast gränser och bäst konsistens vinner.</p>
+        <div class="stats">
+          <div class="stat"><b id="stN">0</b><span>deltagare</span></div>
+          <div class="stat"><b id="stB">0</b><span>bedömda kakor</span></div>
+          <div class="stat"><b id="stL">–</b><span id="stLl">leder just nu</span></div>
+        </div>
+      </div>
+      <div class="hero" aria-hidden="true">
+        <svg viewBox="0 0 360 230">
+          <ellipse cx="180" cy="214" rx="160" ry="12" fill="#000" opacity=".25"/>
+          <polygon points="40,62 230,62 330,22 140,22" fill="#7a4a2c"/>
+          <polygon points="230,62 330,22 330,170 230,210" fill="#4a2b19"/>
+          <g>
+            <rect x="40" y="62" width="190" height="30" fill="#6b3f24"/>
+            <rect x="40" y="92" width="190" height="29" fill="#f4e2b0"/>
+            <rect x="40" y="121" width="190" height="30" fill="#6b3f24"/>
+            <rect x="40" y="151" width="190" height="29" fill="#f4e2b0"/>
+            <rect x="40" y="180" width="190" height="30" fill="#6b3f24"/>
+          </g>
+          <g fill="#5a331d" opacity=".55">
+            <circle cx="70" cy="75" r="2"/><circle cx="120" cy="80" r="1.6"/><circle cx="180" cy="72" r="2"/><circle cx="205" cy="84" r="1.5"/>
+            <circle cx="60" cy="135" r="1.6"/><circle cx="150" cy="140" r="2"/><circle cx="210" cy="132" r="1.6"/>
+            <circle cx="90" cy="195" r="2"/><circle cx="160" cy="190" r="1.6"/><circle cx="215" cy="200" r="2"/>
+          </g>
+          <g fill="none" stroke="#f4e2b0" stroke-width="2" opacity=".9">
+            <path d="M18 62h12M18 210h12M24 62v148"/>
+          </g>
+          <circle cx="200" cy="40" r="9" fill="#cf2f4b"/><circle cx="246" cy="34" r="7" fill="#cf2f4b"/><circle cx="170" cy="30" r="6" fill="#cf2f4b"/>
+        </svg>
+      </div>
+    </div>
+    <nav>
+      <a href="#deltagare" id="navD">Deltagare</a>
+      <a href="#topplista" id="navT">Topplista</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="note" class="notice" hidden></div>
+
+  <section id="vD">
+    <form class="addrow" id="addForm" autocomplete="off">
+      <input type="text" id="addName" placeholder="Namn på deltagare" aria-label="Namn på deltagare" maxlength="60">
+      <button class="primary" type="submit">Lägg till deltagare</button>
+    </form>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <section id="vK" hidden></section>
+
+  <section id="vT" hidden></section>
+
+  <p class="foot">Poäng: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %. Fel antal lager eller fel ordning ger 10 poängs avdrag. Lagerjämnheten räknas ut matematiskt från de uppmätta lagergränserna.</p>
+</main>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div>
+    <h3 id="dlgT"></h3>
+    <p id="dlgP"></p>
+    <input type="text" id="dlgI" hidden maxlength="60" style="width:100%">
+    <div class="row"><button id="dlgNo" type="button">Avbryt</button><button id="dlgYes" class="primary" type="button">OK</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 1) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d}) : '–';
+const r1 = n => Math.round(n * 10) / 10;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(',', '.')) ? +v.replace(',', '.') : null);
+
+const KRIT = [
+  {k: 'jamnhet', n: 'Lika tjocka lager', d: 'Räknas från de uppmätta lagergränserna', w: .35},
+  {k: 'avgransning', n: 'Tydlig avgränsning', d: 'Skarpa, raka gränser utan inblandning', w: .25},
+  {k: 'saftighet', n: 'Saftig sockerkaka', d: 'Inte torr, smulig eller hålig', w: .20},
+  {k: 'textur', n: 'Slät smörblandning', d: 'Inte kornig, sockret ska ha smält in', w: .10},
+  {k: 'farg', n: 'Ren färg på smörblandningen', d: 'Jämn och ljus, inte missfärgad', w: .10}
+];
+const KORT = {jamnhet: 'Jämnhet', avgransning: 'Gränser', saftighet: 'Saftig', textur: 'Textur', farg: 'Färg'};
+const CAKE_ICON = '<svg viewBox="0 0 100 80" aria-hidden="true"><rect x="5" y="10" width="90" height="13" fill="#6b3f24"/><rect x="5" y="23" width="90" height="12" fill="#e9d29a"/><rect x="5" y="35" width="90" height="13" fill="#6b3f24"/><rect x="5" y="48" width="90" height="12" fill="#e9d29a"/><rect x="5" y="60" width="90" height="13" fill="#6b3f24"/></svg>';
+
+let db = null, assets = null, sample = null, imgLimits = null;
+let mode = 'loading';            // loading | db | local
+let P = new Map();               // id -> deltagare
+let meta = {};                   // topplista
+let cur = null;                  // id of open cake
+let busy = null;                 // {id, kind, start, ctl, text}
+let drag = null;
+let zoom = 1;
+const blobs = new Map();         // id -> Blob (full image this session)
+const photoData = new Map();     // id -> dataURL (fallback storage)
+const queue = new Map();
+
+/* ---------- storage ---------- */
+const LKEY = 'mormorskakan-v1';
+const lread = () => { try { return JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch { return {}; } };
+const lwrite = o => { try { localStorage.setItem(LKEY, JSON.stringify(o)); return true; } catch { toast('Kunde inte spara i webbläsaren, minnet är fullt.'); return false; } };
+
+function put(path, data) {
+  if (mode === 'db') {
+    const prev = queue.get(path) || Promise.resolve();
+    const p = prev.catch(() => {}).then(() => db.doc(path).set(data));
+    queue.set(path, p);
+    return p.catch(e => { toast(e?.code === 'quota_exceeded' ? 'Lagringen är full.' : e?.code === 'invalid_argument' ? 'Du har inte behörighet att spara här.' : 'Kunde inte spara, försök igen.'); throw e; });
+  }
+  const o = lread(); const [c, id] = path.split('/');
+  o[c] = o[c] || {}; o[c][id] = data; lwrite(o);
+  return Promise.resolve();
+}
+function del(path) {
+  if (mode === 'db') return db.doc(path).delete().catch(() => {});
+  const o = lread(); const [c, id] = path.split('/');
+  if (o[c]) delete o[c][id]; lwrite(o);
+  return Promise.resolve();
+}
+function saveP(p) { P.set(p.id, p); renderAll(); return put('deltagare/' + p.id, p); }
+function saveMeta(m) { meta = m; renderAll(); return put('meta/topplista', m); }
+
+/* ---------- scoring ---------- */
+function jamnhet(g) {
+  if (!Array.isArray(g) || g.length !== 6) return null;
+  const t = []; for (let i = 0; i < 5; i++) t.push(g[i + 1] - g[i]);
+  const sum = t.reduce((a, b) => a + b, 0); if (sum <= 0 || t.some(x => x <= 0)) return null;
+  const m = sum / 5, sd = Math.sqrt(t.reduce((a, b) => a + (b - m) ** 2, 0) / 5), cv = sd / m;
+  return {t, andel: t.map(x => x / sum), cv, maxdev: Math.max(...t.map(x => Math.abs(x / sum - .2))), poang: clamp(10 - cv * 40, 0, 10)};
+}
+const strukturFel = p => !p.strukturOk && p.ai?.struktur && (num(p.ai.struktur.antalLager) !== 5 || p.ai.struktur.ordningKorrekt === false);
+function poang(p) {
+  const s = {}, src = {};
+  for (const {k} of KRIT) {
+    const m = num(p.manuell?.[k]);
+    if (m != null) { s[k] = m; src[k] = 'manuell'; continue; }
+    if (k === 'jamnhet') { const j = jamnhet(p.granser); if (j) { s[k] = r1(j.poang); src[k] = 'matt'; continue; } }
+    const a = num(p.ai?.poang?.[k]);
+    s[k] = a; src[k] = a != null ? 'ai' : null;
+  }
+  const done = KRIT.every(({k}) => s[k] != null);
+  let tot = null, avdrag = 0;
+  if (done) { tot = KRIT.reduce((a, {k, w}) => a + w * s[k], 0) * 10; if (strukturFel(p)) { avdrag = 10; tot = Math.max(0, tot - 10); } tot = r1(tot); }
+  return {s, src, tot, avdrag};
+}
+function ranked() {
+  const sc = [...P.values()].map(p => ({p, ...poang(p)})).filter(x => x.tot != null);
+  sc.sort((a, b) => b.tot - a.tot || (b.s.jamnhet - a.s.jamnhet) || a.p.namn.localeCompare(b.p.namn, 'sv'));
+  if (Array.isArray(meta.ordning) && meta.ordning.length) {
+    const pos = new Map(meta.ordning.map((id, i) => [id, i]));
+    const inO = sc.filter(x => pos.has(x.p.id)).sort((a, b) => pos.get(a.p.id) - pos.get(b.p.id));
+    const rest = sc.filter(x => !pos.has(x.p.id));
+    return [...inO, ...rest];
+  }
+  return sc;
+}
+
+/* ---------- image helpers ---------- */
+async function bitmap(file) {
+  try { return await createImageBitmap(file, {imageOrientation: 'from-image'}); }
+  catch { return await loadImg(URL.createObjectURL(file)); }
+}
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+function scaled(src, max) {
+  const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, s = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q));
+function dataToBlob(d) {
+  const [h, b] = d.split(','); const bin = atob(b); const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type: (h.match(/data:([^;]+)/) || [])[1] || 'image/jpeg'});
+}
+function photoSrc(p) {
+  if (p.foto?.asset) return '/_blob/' + encodeURIComponent(p.foto.asset);
+  if (photoData.has(p.id)) return photoData.get(p.id);
+  return p.thumb || '';
+}
+async function getBlob(p) {
+  if (blobs.has(p.id)) return blobs.get(p.id);
+  let src = photoSrc(p);
+  if (!p.foto?.asset && !photoData.has(p.id)) { await loadPhotoData(p); src = photoSrc(p); }
+  if (!src) throw new Error('Ingen bild');
+  if (src.startsWith('data:')) { const b = dataToBlob(src); blobs.set(p.id, b); return b; }
+  try {
+    const img = await loadImg(src); const b = await toBlob(scaled(img, 1600), .88); blobs.set(p.id, b); return b;
+  } catch { if (p.thumb) return dataToBlob(p.thumb); throw new Error('Bilden kunde inte läsas'); }
+}
+async function loadPhotoData(p) {
+  if (p.foto?.asset || photoData.has(p.id) || !p.foto?.doc) return;
+  try {
+    if (mode === 'db') { const s = await db.doc('foton/' + p.id).get(); if (s.exists && typeof s.data().data === 'string') photoData.set(p.id, s.data().data); }
+    else { const d = lread().foton?.[p.id]?.data; if (d) photoData.set(p.id, d); }
+  } catch {}
+}
+
+/* Rough image quality check, done locally before any judging */
+function kvalitet(src) {
+  const c = scaled(src, 512), x = c.getContext('2d'), w = c.width, h = c.height;
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Float32Array(n);
+  let s = 0, s2 = 0, lo = 0, hi = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; g[j] = y; s += y; s2 += y * y; if (y < 8) lo++; if (y > 247) hi++; }
+  const mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
+  let ls = 0, ls2 = 0, m = 0;
+  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) { const i = y * w + xx; const L = g[i - w] + g[i + w] + g[i - 1] + g[i + 1] - 4 * g[i]; ls += L; ls2 += L * L; m++; }
+  const lap = ls2 / m - (ls / m) ** 2;
+  const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height, ms = Math.min(W0, H0);
+  const rows = [
+    {n: 'Upplösning', v: W0 + ' × ' + H0 + ' px', st: ms >= 900 ? 'ok' : ms >= 500 ? 'warn' : 'bad', t: ms >= 900 ? 'Tillräcklig' : ms >= 500 ? 'Låg, detaljer kan gå förlorade' : 'För låg'},
+    {n: 'Ljus', v: Math.round(mean / 2.55) + ' %', st: mean >= 70 && mean <= 200 ? 'ok' : mean >= 45 && mean <= 225 ? 'warn' : 'bad', t: mean < 70 ? 'Mörk bild' : mean > 200 ? 'Ljus bild' : 'Bra exponering'},
+    {n: 'Kontrast', v: Math.round(sd), st: sd >= 35 ? 'ok' : sd >= 20 ? 'warn' : 'bad', t: sd >= 35 ? 'Lagren bör synas' : 'Svag kontrast mellan lagren'},
+    {n: 'Skärpa', v: Math.round(lap), st: lap >= 80 ? 'ok' : lap >= 30 ? 'warn' : 'bad', t: lap >= 80 ? 'Skarp' : lap >= 30 ? 'Något suddig' : 'Suddig, ta om'},
+    {n: 'Utfrätt/svart', v: Math.round((lo + hi) / n * 100) + ' %', st: (lo + hi) / n < .08 ? 'ok' : (lo + hi) / n < .2 ? 'warn' : 'bad', t: hi / n > lo / n ? 'Överexponerade partier' : 'Svarta partier'}
+  ];
+  const bad = rows.filter(r => r.st === 'bad').length, warn = rows.filter(r => r.st === 'warn').length;
+  const st = bad ? 'bad' : warn >= 2 ? 'warn' : 'ok';
+  return {rows, st, betyg: r1(rows.reduce((a, r) => a + (r.st === 'ok' ? 10 : r.st === 'warn' ? 6 : 2), 0) / rows.length), tid: Date.now()};
+}
+
+/* ---------- photo intake ---------- */
+async function takePhoto(id, file) {
+  if (!file) return;
+  const p0 = P.get(id); if (!p0) return;
+  busy = {id, kind: 'foto', start: Date.now(), text: 'Förbereder bilden…'}; renderKaka(true);
+  try {
+    const bm = await bitmap(file);
+    const kv = kvalitet(bm);
+    const main = scaled(bm, 1600), blob = await toBlob(main, .88);
+    const thumb = scaled(bm, 360).toDataURL('image/jpeg', .72);
+    blobs.set(id, blob);
+    const p = clone(P.get(id) || p0);
+    const oldAsset = p.foto?.asset;
+    p.thumb = thumb; p.kval = kv; delete p.ai; delete p.granser; delete p.manuell; delete p.strukturOk; delete p.granserJusterade;
+    p.fotoTid = Date.now();
+    let stored = false;
+    if (assets) {
+      busy.text = 'Laddar upp bilden…'; renderBusy();
+      try { const a = await assets.upload(blob); p.foto = {asset: a.id}; stored = true; } catch {}
+    }
+    photoData.delete(id);
+    if (!stored) {
+      const d = scaled(bm, 1100).toDataURL('image/jpeg', .72);
+      photoData.set(id, d); p.foto = {doc: true};
+      await put('foton/' + id, {data: d}).catch(() => {});
+    }
+    busy = null;
+    await saveP(p);
+    if (oldAsset && assets && oldAsset !== p.foto.asset) assets.delete(oldAsset).catch(() => {});
+    renderKaka(true);
+    toast(kv.st === 'bad' ? 'Bilden har kvalitetsproblem, se steg 1.' : 'Bilden är sparad.');
+  } catch (e) {
+    busy = null; renderKaka(true); toast('Bilden kunde inte läsas. Prova en JPEG- eller PNG-bild.');
+  }
+}
+
+/* ---------- Claude: single cake ---------- */
+function promptKaka(p, force) {
+  return `Du är huvuddomare i "Mormorskakan", en släkttävling i bakning. Alla deltagare bakar samma recept. Bilden visar snittytan på en deltagares kaka.
+
+RECEPTET: Kakan ska ha exakt fem lager. Uppifrån och ned: brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka. Alltså tre bruna sockerkakslager och två ljusa lager av smör och socker. Eventuell dekor, strössel eller glasyr ovanpå räknas inte som lager.
+
+KRITERIER:
+1. jamnhet: alla fem lager ska vara exakt lika tjocka (20 % av höjden var).
+2. avgransning: gränserna mellan lagren ska vara skarpa, raka och tydliga, utan att lagren flyter ihop eller blandas.
+3. saftighet: sockerkakan ska se saftig och mjuk ut, inte torr, smulig, kompakt eller med stora hål.
+4. textur: smörblandningen ska vara slät, inte kornig (synliga sockerkorn, grynig yta eller osmält socker drar ned).
+5. farg: smörblandningen ska ha jämn, ren och ljus färg, inte missfärgad (grå, brunaktig, fläckig, smulor av sockerkaka inblandade, oljig/separerad).
+
+STEG 1, BILDKVALITET: Gör först en grov bedömning av om bilden går att bedöma: skärpa, ljus, att snittytan syns tydligt och någorlunda rakt från sidan, och att alla lager syns. ${force ? 'Domaren har valt att bedöma även om bilden har brister: gör din bästa bedömning och sänk "saker" om du är osäker.' : 'Om bilden inte går att bedöma tillförlitligt: sätt kvalitet.godkand=false, förklara varför och vad fotografen ska göra annorlunda, och sätt poang till null.'}
+
+STEG 2, MÄTNING (viktigast, gör det noggrant): Välj en lodrät linje genom snittytan där lagren syns tydligast och är som rakast, oftast nära mitten. Ange x för linjen som andel av bildens bredd (0 = vänsterkant, 1 = högerkant). Ange sedan sex y-positioner längs den linjen, som andel av bildens höjd (0 = bildens överkant, 1 = underkant), i ordning uppifrån: kakans överkant (exklusive dekor), gränsen lager 1/2, 2/3, 3/4, 4/5, och kakans underkant (exklusive fat/papper). Gränsen ligger exakt där färgen skiftar mellan brunt och ljust. Använd tre decimaler. Mätningen används för att räkna ut jämnheten matematiskt, så precision är viktigare än något annat.
+
+STEG 3, STRUKTUR OCH POÄNG: Räkna antalet synliga lager och om ordningen brun-ljus-brun-ljus-brun stämmer. Ge poäng 0–10 med en decimal för varje kriterium. Var en sträng men rättvis domare: 10 = perfekt, 8 = mycket bra, 6 = godkänt med tydliga brister, 4 = stora brister, 2 = misslyckat. Undvik att ge samma poäng av bekvämlighet; använd hela skalan och decimalerna för att skilja kakor åt.
+
+Svara endast med JSON enligt detta exempel:
+{"kvalitet":{"godkand":true,"betyg":8.5,"problem":[],"rad":"Kort råd till fotografen"},
+"struktur":{"antalLager":5,"ordningKorrekt":true,"kommentar":""},
+"matning":{"x":0.52,"granser":[0.212,0.318,0.421,0.530,0.634,0.745],"saker":0.8},
+"poang":{"jamnhet":7.5,"avgransning":8.0,"saftighet":7.0,"textur":8.5,"farg":9.0},
+"motivering":{"jamnhet":"…","avgransning":"…","saftighet":"…","textur":"…","farg":"…"},
+"sammanfattning":"2–3 meningar om kakan som helhet",
+"styrkor":["…"],"forbattringar":["…"]}
+All text på svenska.`;
+}
+function validAI(r) {
+  if (!r || typeof r !== 'object') throw {code: 'invalid_json'};
+  const o = {kvalitet: {godkand: r.kvalitet?.godkand !== false, betyg: num(r.kvalitet?.betyg), problem: Array.isArray(r.kvalitet?.problem) ? r.kvalitet.problem.map(String).slice(0, 6) : [], rad: String(r.kvalitet?.rad || '')}};
+  o.struktur = {antalLager: num(r.struktur?.antalLager), ordningKorrekt: r.struktur?.ordningKorrekt !== false, kommentar: String(r.struktur?.kommentar || '')};
+  const g = Array.isArray(r.matning?.granser) ? r.matning.granser.map(num) : [];
+  o.matning = {x: clamp(num(r.matning?.x) ?? .5, 0, 1), granser: g.length === 6 && g.every(v => v != null) ? g.map(v => clamp(v, 0, 1)).sort((a, b) => a - b) : null, saker: num(r.matning?.saker)};
+  o.poang = {}; o.motivering = {};
+  for (const {k} of KRIT) { const v = num(r.poang?.[k]); o.poang[k] = v == null ? null : r1(clamp(v, 0, 10)); o.motivering[k] = String(r.motivering?.[k] || ''); }
+  o.sammanfattning = String(r.sammanfattning || '');
+  o.styrkor = Array.isArray(r.styrkor) ? r.styrkor.map(String).slice(0, 6) : [];
+  o.forbattringar = Array.isArray(r.forbattringar) ? r.forbattringar.map(String).slice(0, 6) : [];
+  return o;
+}
+const ERR = {
+  not_granted: 'Claude fick inte tillåtelse att bedöma. Ladda om sidan och tillåt för att använda bedömningen.',
+  sampling_disabled: 'Claude är inte tillgängligt för det här kontot.',
+  images_unavailable: 'Bilder kan inte skickas till Claude i den här vyn.',
+  rate_limited: 'Användningsgränsen är nådd just nu. Vänta en stund och försök igen.',
+  session_expired: 'Du behöver logga in igen.',
+  image_rejected: 'Bilden godtogs inte. Prova att ta en ny.',
+  refused: 'Claude avböjde att bedöma bilden.',
+  invalid_json: 'Svaret gick inte att tolka. Försök igen.',
+  empty_completion: 'Claude gav inget svar. Försök igen.'
+};
+async function bedom(id, force) {
+  const p0 = P.get(id); if (!p0 || !sample || busy) return;
+  const ctl = new AbortController();
+  busy = {id, kind: 'bedom', start: Date.now(), ctl, text: 'Claude granskar kakan…'}; renderKaka(true);
+  try {
+    const blob = await getBlob(p0);
+    const raw = await sample.json(promptKaka(p0, force), {images: [blob], modelTier: 'complex', signal: ctl.signal, cache: false});
+    const ai = validAI(raw); ai.tid = Date.now(); ai.tvingad = !!force;
+    const p = clone(P.get(id) || p0);
+    p.ai = ai; delete p.manuell; delete p.strukturOk; delete p.granserJusterade;
+    if (ai.matning.granser) p.granser = ai.matning.granser; else delete p.granser;
+    busy = null; await saveP(p);
+  } catch (e) {
+    busy = null;
+    if (e?.code !== 'cancelled') toast(ERR[e?.code] || 'Bedömningen avbröts. Försök igen.');
+    if (['not_granted', 'sampling_disabled', 'images_unavailable'].includes(e?.code)) { sample = null; imgLimits = null; }
+  }
+  renderAll();
+}
+
+/* ---------- Claude: compare all ---------- */
+async function collage(list, startNo) {
+  const cols = list.length <= 2 ? list.length : 2, rows = Math.ceil(list.length / cols), cw = 760, ch = 570;
+  const c = document.createElement('canvas'); c.width = cols * cw; c.height = rows * ch;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < list.length; i++) {
+    const b = await getBlob(list[i].p), img = await loadImg(URL.createObjectURL(b));
+    const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch, s = Math.min((cw - 16) / img.width, (ch - 16) / img.height);
+    const w = img.width * s, h = img.height * s;
+    x.drawImage(img, cx + (cw - w) / 2, cy + (ch - h) / 2, w, h);
+    x.fillStyle = '#cf2f4b'; x.fillRect(cx + 10, cy + 10, 170, 64);
+    x.fillStyle = '#fff'; x.font = 'bold 44px sans-serif'; x.fillText('Kaka ' + (startNo + i), cx + 20, cy + 58);
+  }
+  return toBlob(c, .88);
+}
+function promptJamfor(items, how) {
+  const rows = items.map((x, i) => {
+    const j = jamnhet(x.p.granser);
+    return `Kaka ${i + 1}: totalpoäng ${fmt(x.tot)}; ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(x.s[k])).join(', ')}${j ? `; uppmätta lagerandelar uppifrån ${j.andel.map(a => fmt(a * 100)).join(' / ')} % (variationskoefficient ${fmt(j.cv * 100)} %)` : ''}${x.avdrag ? '; strukturavdrag 10 p' : ''}${x.p.ai?.sammanfattning ? '; domarens anteckning: ' + x.p.ai.sammanfattning : ''}`;
+  }).join('\n');
+  return `Du är huvuddomare i släkttävlingen "Mormorskakan". Alla har bakat samma recept: fem lager, uppifrån brun sockerkaka, ljus smör- och sockerblandning, brun, ljus, brun. Vinnaren har mest lika tjocka lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
+
+${how}
+
+Varje kaka har redan bedömts enskilt (lagerjämnheten är uppmätt och uträknad matematiskt):
+${rows}
+
+UPPGIFT: Jämför kakorna direkt mot varandra i bilderna och fastställ en slutlig placering. Utgå från poängen men låt den direkta jämförelsen avgöra när skillnaden är liten (under ca 3 poäng) eller när du ser något de enskilda bedömningarna missat. Om du flyttar en kaka förbi en med högre poäng, förklara konkret varför. Bedömningen är blind: du vet inte vem som bakat vad.
+
+Svara endast med JSON enligt exemplet:
+{"ordning":[{"kaka":2,"plats":1,"motivering":"En mening om varför den hamnar här, jämfört med grannarna"}],
+"sammanfattning":"3–4 meningar om helheten och vad som avgjorde toppen",
+"jamna":"Vilka placeringar som var jämnast och hur de avgjordes"}
+Ta med alla ${items.length} kakor exakt en gång. All text på svenska.`;
+}
+async function jamfor() {
+  if (!sample || busy) return;
+  const items = [...P.values()].map(p => ({p, ...poang(p)})).filter(x => x.tot != null && (x.p.foto || x.p.thumb));
+  if (items.length < 2) { toast('Minst två bedömda kakor behövs.'); return; }
+  items.sort(() => Math.random() - .5);
+  const ctl = new AbortController();
+  busy = {id: null, kind: 'jamfor', start: Date.now(), ctl, text: 'Förbereder bilderna…'}; renderTopp();
+  try {
+    const max = Math.max(1, imgLimits?.maxCount || 1);
+    let images = [], how;
+    if (items.length <= max) {
+      for (const x of items) images.push(await getBlob(x.p));
+      how = `Du får ${items.length} bilder i ordning: bild 1 är Kaka 1, bild 2 är Kaka 2, och så vidare.`;
+    } else {
+      const per = Math.ceil(items.length / max);
+      for (let i = 0; i < items.length; i += per) images.push(await collage(items.slice(i, i + per), i + 1));
+      how = `Du får ${images.length} kollage där varje kaka är märkt med en röd skylt "Kaka N".`;
+    }
+    busy.text = 'Claude jämför alla kakor…'; renderBusy();
+    const r = await sample.json(promptJamfor(items, how), {images, modelTier: 'complex', signal: ctl.signal, cache: false});
+    const seen = new Set(), ord = [];
+    for (const o of (Array.isArray(r?.ordning) ? r.ordning : [])) {
+      const n = num(o?.kaka); if (n == null || n < 1 || n > items.length || seen.has(n)) continue;
+      seen.add(n); ord.push({id: items[n - 1].p.id, plats: num(o.plats), motivering: String(o.motivering || '')});
+    }
+    if (ord.length < items.length) {
+      items.forEach((x, i) => { if (!seen.has(i + 1)) ord.push({id: x.p.id, plats: null, motivering: 'Saknades i jämförelsen, placerad efter poäng.'}); });
+    }
+    ord.sort((a, b) => (a.plats ?? 999) - (b.plats ?? 999));
+    const m = clone(meta);
+    m.jamforelse = {tid: Date.now(), ordning: ord, sammanfattning: String(r?.sammanfattning || ''), jamna: String(r?.jamna || '')};
+    busy = null; await saveMeta(m);
+    toast('Jämförelsen är klar.');
+  } catch (e) {
+    busy = null;
+    if (e?.code !== 'cancelled') toast(ERR[e?.code] || 'Jämförelsen avbröts. Försök igen.');
+  }
+  renderTopp();
+}
+
+/* ---------- rendering ---------- */
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('kaka-') && P.has(h.slice(5))) return {v: 'K', id: h.slice(5)};
+  if (h.startsWith('kaka-') && mode === 'loading') return {v: 'K', id: h.slice(5)};
+  if (h === 'topplista') return {v: 'T'};
+  return {v: 'D'};
+}
+function renderAll() {
+  renderStats();
+  const r = route();
+  $('#vD').hidden = r.v !== 'D'; $('#vK').hidden = r.v !== 'K'; $('#vT').hidden = r.v !== 'T';
+  $(r.v === 'T' ? '#navT' : '#navD').setAttribute('aria-current', 'page');
+  $(r.v === 'T' ? '#navD' : '#navT').removeAttribute('aria-current');
+  if (r.v === 'D') renderCards();
+  if (r.v === 'K') { const changed = cur !== r.id; cur = r.id; renderKaka(changed); } else cur = null;
+  if (r.v === 'T') renderTopp();
+  renderNote();
+}
+function renderStats() {
+  const rk = ranked();
+  $('#stN').textContent = P.size;
+  $('#stB').textContent = rk.length;
+  $('#stL').textContent = rk[0] ? rk[0].p.namn : '–';
+  $('#stLl').textContent = rk[0] ? 'leder med ' + fmt(rk[0].tot) + ' poäng' : 'leder just nu';
+}
+function renderNote() {
+  const n = $('#note'); let t = '';
+  if (mode === 'loading') t = 'Hämtar tävlingen…';
+  else if (mode === 'local') t = 'Sparas bara i den här webbläsaren. Öppna appen i Claude för att spara i molnet och dela den med släkten.';
+  if (mode !== 'loading' && !sample && sampleChecked) t += (t ? ' ' : '') + 'Claudes bildbedömning är inte tillgänglig här, men du kan mäta lagren och sätta poäng själv.';
+  n.textContent = t; n.hidden = !t;
+}
+let sampleChecked = false;
+
+function renderCards() {
+  const el = $('#cards');
+  const list = [...P.values()].sort((a, b) => (a.skapad || 0) - (b.skapad || 0));
+  if (!list.length) { el.innerHTML = mode === 'loading' ? '' : '<div class="empty">Inga deltagare än. Lägg till alla som bakat ovan, sedan fotograferar du kakorna en i taget.</div>'; return; }
+  el.innerHTML = list.map(p => {
+    const {tot} = poang(p);
+    const st = tot != null ? 'Bedömd' : p.foto || p.thumb ? 'Fotograferad, ej bedömd' : 'Väntar på foto';
+    return `<a class="card" href="#kaka-${esc(p.id)}">
+      <div class="thumb">${p.thumb ? `<img alt="" src="${esc(p.thumb)}">` : CAKE_ICON}</div>
+      <div class="cbody"><div><h3>${esc(p.namn)}</h3><p>${st}</p></div>${tot != null ? `<div class="score">${fmt(tot)}<small> p</small></div>` : ''}</div></a>`;
+  }).join('');
+}
+
+function renderKaka(full) {
+  const sec = $('#vK'); const p = P.get(cur);
+  if (!p) { sec.innerHTML = mode === 'loading' ? '<p>Hämtar…</p>' : '<a class="back" href="#deltagare">← Alla deltagare</a><p>Deltagaren finns inte längre.</p>'; return; }
+  const src = photoSrc(p);
+  if (p.foto?.doc && !photoData.has(p.id)) loadPhotoData(p).then(() => { if (cur === p.id && photoData.has(p.id)) renderKaka(true); });
+  const key = p.id + '|' + src + '|' + (p.granser ? 1 : 0);
+  if (full || !$('#kLeft') || $('#kLeft').dataset.key !== key) {
+    sec.innerHTML = `<a class="back" href="#deltagare">← Alla deltagare</a>
+      <div class="khead"><h2>${esc(p.namn)}</h2>
+        <button class="small" data-act="rename">Byt namn</button>
+        <button class="small danger" data-act="delete">Ta bort</button></div>
+      <div class="kgrid"><div id="kLeft"></div><div id="kRight"></div></div>`;
+    const L = $('#kLeft'); L.dataset.key = key;
+    const pick = (label, cls, cap) => `<label class="btn ${cls}">${label}<input type="file" accept="image/*" ${cap ? 'capture="environment"' : ''} hidden data-act="file"></label>`;
+    if (src) {
+      L.innerHTML = `<div class="viewport" id="vp"><div class="stage" id="stage" style="width:${zoom * 100}%"><img id="kImg" alt="Snittyta på ${esc(p.namn)}s kaka" src="${esc(src)}"><div class="ovl" id="ovl"></div></div></div>
+        <div class="tools">${pick('Ta nytt kort', '', true)}${pick('Välj bild', 'ghost', false)}
+          <button class="small" data-act="zoom">${zoom === 1 ? 'Förstora' : zoom === 2 ? 'Förstora mer' : 'Normal storlek'}</button>
+          ${p.granser ? '' : '<button class="small" data-act="manual">Mät lagren själv</button>'}</div>
+        <p class="hint">${p.granser ? 'Gula linjer är lagergränserna, blå är kakans över- och underkant. Dra i de runda handtagen, eller markera ett handtag och använd piltangenterna, för att justera exakt. Förstora för högre precision.' : 'Fotografera snittytan rakt från sidan. Låt Claude mäta, eller placera gränserna själv.'}</p>`;
+      const img = $('#kImg'); img.onload = drawOvl; if (img.complete) drawOvl();
+      img.onerror = () => { if (p.thumb && img.src !== p.thumb) img.src = p.thumb; };
+    } else {
+      L.innerHTML = `<div class="nophoto">${CAKE_ICON}
+        <h3>Fotografera ${esc(p.namn)}s kaka</h3>
+        <ul class="tips"><li>Skär kakan rakt och torka kniven mellan snitten.</li><li>Fotografera snittytan rakt från sidan i kakans höjd.</li><li>Dagsljus, ingen blixt, ingen skugga över kakan.</li><li>Låt kakan fylla större delen av bilden och håll mobilen rak.</li></ul>
+        <div class="tools">${pick('Ta kort', 'primary', true)}${pick('Välj bild', '', false)}</div></div>`;
+    }
+  }
+  renderRight(); drawOvl();
+}
+function renderBusy() {
+  const b = $('#busyT'); if (b && busy) b.textContent = busy.text + ' ' + Math.round((Date.now() - busy.start) / 1000) + ' s';
+}
+setInterval(() => { if (busy) renderBusy(); }, 1000);
+
+function renderRight() {
+  const R = $('#kRight'); const p = P.get(cur); if (!R || !p) return;
+  const sc = poang(p), j = jamnhet(drag ? drag.g : p.granser), hasPhoto = !!(p.foto || p.thumb);
+  const isBusy = busy && busy.id === p.id;
+  let h = '';
+  // Step 1: quality
+  h += `<div class="step"><h3><span class="n">1</span>Bildkvalitet</h3>`;
+  if (!hasPhoto) h += `<p class="hint">Ta ett kort först. Bilden kontrolleras direkt innan kakan bedöms.</p>`;
+  else if (p.kval) {
+    const lab = {ok: 'Bra bild', warn: 'Godtagbar bild', bad: 'Dålig bild, ta gärna om'}[p.kval.st];
+    h += `<div class="verdict ${p.kval.st}"><span><span class="dot ${p.kval.st}"></span>${lab}</span><span style="color:var(--mute);font-weight:600">${fmt(p.kval.betyg)} av 10</span></div>`;
+    h += p.kval.rows.map(r => `<div class="qrow"><span>${esc(r.n)}</span><span><span class="dot ${r.st}"></span>${esc(r.t)}</span><span style="color:var(--mute)">${esc(r.v)}</span></div>`).join('');
+    if (p.ai?.kvalitet) {
+      const k = p.ai.kvalitet;
+      h += `<div class="box ${k.godkand ? '' : 'bad'}"><strong>Claudes kontroll:</strong> ${k.godkand ? 'Bilden går att bedöma' : 'Bilden räcker inte för en säker bedömning'}${k.betyg != null ? ' (' + fmt(k.betyg) + ' av 10)' : ''}.
+        ${k.problem.length ? '<ul>' + k.problem.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}${k.rad ? `<div style="margin-top:4px">${esc(k.rad)}</div>` : ''}</div>`;
+    }
+  } else h += `<p class="hint">Ingen lokal kvalitetskontroll sparad för den här bilden.</p>`;
+  h += `</div>`;
+
+  // Step 2: assessment
+  h += `<div class="step"><h3><span class="n">2</span>Bedömning</h3>`;
+  if (isBusy) {
+    h += `<div class="progress"><span class="spin"></span><span id="busyT">${esc(busy.text)}</span>${busy.ctl ? '<button class="small" data-act="stop">Avbryt</button>' : ''}</div>
+      ${busy.kind === 'bedom' ? '<p class="hint">En noggrann granskning tar ofta 30–90 sekunder.</p>' : ''}`;
+  } else if (hasPhoto) {
+    const qBad = p.kval?.st === 'bad', aiRejected = p.ai && !p.ai.kvalitet.godkand;
+    if (sample) {
+      if (qBad && !p.ai) h += `<div class="box bad">Bildkvaliteten är låg, så bedömningen kan bli osäker. Ta helst ett nytt kort.</div><div class="toolbar"><button class="primary" data-act="bedom" data-force="1">Bedöm ändå</button></div>`;
+      else if (aiRejected) h += `<div class="toolbar"><button class="primary" data-act="bedom" data-force="1">Bedöm ändå</button></div>`;
+      else h += `<div class="toolbar"><button class="${p.ai ? '' : 'primary'}" data-act="bedom">${p.ai ? 'Bedöm igen' : 'Bedöm kakan med Claude'}</button></div>`;
+    }
+  }
+  if (sc.tot != null) h += `<div class="total"><b>${fmt(sc.tot)}</b><span>av 100 poäng${sc.avdrag ? ', varav 10 poängs strukturavdrag' : ''}</span></div>`;
+  if (p.ai?.sammanfattning) h += `<p>${esc(p.ai.sammanfattning)}</p>`;
+  if (p.ai?.struktur && strukturFel(p)) h += `<div class="box bad">Claude ser ${p.ai.struktur.antalLager ?? '?'} lager${p.ai.struktur.ordningKorrekt ? '' : ' i fel ordning'}. ${esc(p.ai.struktur.kommentar)} <div class="toolbar"><button class="small" data-act="strukturok">Strukturen är korrekt, ta bort avdraget</button></div></div>`;
+  if (hasPhoto) {
+    h += KRIT.map(({k, n, d}) => {
+      const v = sc.s[k], src = sc.src[k], aiV = num(p.ai?.poang?.[k]);
+      const tag = src === 'manuell' ? 'justerad' : src === 'matt' ? 'uppmätt' : src === 'ai' ? 'Claude' : '';
+      const why = p.ai?.motivering?.[k];
+      return `<div class="crit"><div class="ch"><strong>${n}</strong><span class="v">${v != null ? fmt(v) : '–'}<small> /10 ${tag}</small></span></div>
+        <p>${esc(why || d)}${k === 'jamnhet' && aiV != null && src === 'matt' ? ` Claudes ögonmått: ${fmt(aiV)}.` : ''}</p>
+        <div class="bar"><i style="width:${v != null ? v * 10 : 0}%"></i></div>
+        <div class="slider"><input type="range" min="0" max="10" step="0.5" value="${v ?? 5}" data-act="slide" data-k="${k}" aria-label="Justera ${n}"><span>${src === 'manuell' ? `<button class="small ghost" data-act="reset" data-k="${k}">Återställ</button>` : 'Justera'}</span></div></div>`;
+    }).join('');
+    if (p.ai?.styrkor?.length) h += `<div class="box"><strong>Styrkor</strong><ul>${p.ai.styrkor.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    if (p.ai?.forbattringar?.length) h += `<div class="box"><strong>Att förbättra</strong><ul>${p.ai.forbattringar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  }
+  h += `</div>`;
+
+  // Step 3: measurement
+  h += `<div class="step"><h3><span class="n">3</span>Lagermätning</h3>`;
+  if (j) {
+    const hc = num(p.hojdCm);
+    h += `<p style="margin:0 0 6px">Variation mellan lagren: <strong>${fmt(j.cv * 100)} %</strong>, största avvikelse från idealet 20 %: <strong>${fmt(j.maxdev * 100)} procentenheter</strong>.${p.granserJusterade ? ' Gränserna är justerade för hand.' : p.ai?.matning?.saker != null ? ' Claudes säkerhet i mätningen: ' + Math.round(p.ai.matning.saker * 100) + ' %.' : ''}</p>
+      <div class="lbars">${j.andel.map((a, i) => `<div class="lb"><span><span class="sw" style="background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></span>Lager ${i + 1}</span><span class="t"><i style="width:${clamp(a / .4, 0, 1) * 100}%;background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></i></span><span style="text-align:right">${fmt(a * 100)} %</span></div>`).join('')}</div>
+      <p class="hint" style="margin-top:0">Röda strecket markerar idealet, 20 % per lager.</p>
+      <div class="inl"><label for="hojd">Kakans höjd i cm (valfritt):</label><input type="number" id="hojd" inputmode="decimal" min="1" max="30" step="0.1" value="${hc ?? ''}" data-act="hojd"></div>
+      ${hc ? `<table><thead><tr><th>Lager</th><th class="num">Tjocklek</th><th class="num">Avvikelse</th></tr></thead><tbody>${j.andel.map((a, i) => `<tr><td><span class="sw" style="background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></span>${i + 1}. ${i % 2 ? 'Smörblandning' : 'Sockerkaka'}</td><td class="num">${fmt(a * hc * 10)} mm</td><td class="num">${(a - .2) >= 0 ? '+' : '−'}${fmt(Math.abs(a - .2) * hc * 10)} mm</td></tr>`).join('')}</tbody></table>` : ''}`;
+  } else h += `<p class="hint">${hasPhoto ? 'Ingen mätning än. Låt Claude bedöma kakan eller tryck på "Mät lagren själv" under bilden.' : 'Mätningen görs på bilden.'}</p>`;
+  h += `</div>`;
+  R.innerHTML = h;
+}
+
+function drawOvl() {
+  const o = $('#ovl'); const p = P.get(cur); if (!o || !p) return;
+  const g = drag ? drag.g : p.granser;
+  if (!g) { o.innerHTML = ''; return; }
+  const x = (p.ai?.matning?.x ?? .5) * 100, j = jamnhet(g);
+  let h = `<div class="vline" style="left:${x}%"></div>`;
+  g.forEach((y, i) => { h += `<div class="bl ${i === 0 || i === 5 ? 'edge' : ''}" style="top:${y * 100}%"><span class="hd" tabindex="0" role="slider" aria-label="${i === 0 ? 'Överkant' : i === 5 ? 'Underkant' : 'Gräns ' + i + '/' + (i + 1)}" aria-valuenow="${Math.round(y * 1000)}" data-i="${i}"></span></div>`; });
+  if (j) for (let i = 0; i < 5; i++) h += `<span class="ll" style="top:${(g[i] + g[i + 1]) / 2 * 100}%">${i + 1}: ${fmt(j.andel[i] * 100)} %</span>`;
+  o.innerHTML = h;
+}
+
+function renderTopp() {
+  const sec = $('#vT'); const rk = ranked();
+  const isBusy = busy && busy.kind === 'jamfor';
+  let h = '';
+  if (!rk.length) {
+    sec.innerHTML = `<div class="empty">Ingen kaka är bedömd än. Fotografera och bedöm kakorna under Deltagare, så växer topplistan fram här.</div>`; return;
+  }
+  const pod = [rk[1], rk[0], rk[2]];
+  h += `<div class="podium">${pod.map((x, k) => { if (!x) return '<div></div>'; const pl = [2, 1, 3][k]; return `<a class="pod p${pl}" href="#kaka-${esc(x.p.id)}"><div class="ph">${x.p.thumb ? `<img alt="" src="${esc(x.p.thumb)}">` : CAKE_ICON}</div><h3>${esc(x.p.namn)}</h3><div class="pts">${fmt(x.tot)} poäng</div><div class="blk">${pl}</div></a>`; }).join('')}</div>`;
+  const why = new Map((meta.jamforelse?.ordning || []).map(o => [o.id, o.motivering]));
+  h += rk.map((x, i) => `<div class="rank"><span class="pl">${i + 1}</span><span class="mini">${x.p.thumb ? `<img alt="" src="${esc(x.p.thumb)}">` : ''}</span>
+    <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a><div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}${x.avdrag ? '<span class="bad">−10 struktur</span>' : ''}</div></div>
+    <span class="score">${fmt(x.tot)}</span>
+    <span class="mv"><button data-act="up" data-id="${esc(x.p.id)}" aria-label="Flytta upp" ${i === 0 ? 'disabled' : ''}>▲</button><button data-act="down" data-id="${esc(x.p.id)}" aria-label="Flytta ned" ${i === rk.length - 1 ? 'disabled' : ''}>▼</button></span>
+    ${why.get(x.p.id) ? `<p class="why">${esc(why.get(x.p.id))}</p>` : ''}</div>`).join('');
+  h += `<p class="hint">${Array.isArray(meta.ordning) && meta.ordning.length ? 'Ordningen är fastställd för hand eller från jämförelsen.' : 'Ordningen följer poängen.'} Använd pilarna för att flytta en kaka.</p>`;
+  h += `<div class="cmp"><h3>Jämför alla kakor</h3>
+    <p>Claude ser alla bedömda kakor bredvid varandra, blint utan namn, och avgör placeringen där poängen ligger nära varandra.</p>`;
+  if (isBusy) h += `<div class="progress"><span class="spin"></span><span id="busyT">${esc(busy.text)}</span><button class="small" data-act="stop">Avbryt</button></div>`;
+  else h += `<div class="toolbar">${sample ? `<button class="primary" data-act="jamfor" ${rk.length < 2 ? 'disabled' : ''}>${meta.jamforelse ? 'Jämför igen' : 'Jämför med Claude'}</button>` : ''}
+    ${meta.jamforelse ? '<button data-act="useCmp">Använd jämförelsens ordning</button>' : ''}
+    ${Array.isArray(meta.ordning) && meta.ordning.length ? '<button data-act="byScore">Sortera efter poäng</button>' : ''}</div>`;
+  if (meta.jamforelse) {
+    const c = meta.jamforelse;
+    h += `<p><strong>Jämförelsens ordning:</strong> ${c.ordning.map((o, i) => esc((i + 1) + '. ' + (P.get(o.id)?.namn || 'borttagen'))).join(', ')}</p>
+      ${c.sammanfattning ? `<p>${esc(c.sammanfattning)}</p>` : ''}${c.jamna ? `<p><strong>Jämnast:</strong> ${esc(c.jamna)}</p>` : ''}
+      <p class="hint">Gjord ${new Date(c.tid).toLocaleString('sv-SE', {dateStyle: 'medium', timeStyle: 'short'})}.</p>`;
+  }
+  h += `</div>`;
+  sec.innerHTML = h;
+}
+
+/* ---------- dialogs ---------- */
+function ask(title, text, {input, okText = 'OK', danger} = {}) {
+  return new Promise(res => {
+    const d = $('#dlg'), i = $('#dlgI'), y = $('#dlgYes');
+    $('#dlgT').textContent = title; $('#dlgP').textContent = text || '';
+    i.hidden = input == null; i.value = input ?? '';
+    y.textContent = okText; y.className = danger ? 'primary' : 'primary';
+    d.hidden = false; (input != null ? i : y).focus();
+    const done = v => { d.hidden = true; y.onclick = $('#dlgNo').onclick = null; d.onkeydown = null; res(v); };
+    y.onclick = () => done(input != null ? i.value.trim() : true);
+    $('#dlgNo').onclick = () => done(null);
+    d.onkeydown = e => { if (e.key === 'Escape') done(null); if (e.key === 'Enter') y.click(); };
+  });
+}
+let tT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(tT); tT = setTimeout(() => el.hidden = true, 4200); }
+
+/* ---------- events ---------- */
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#addName').value.trim(); if (!n) return;
+  if (mode === 'loading') { toast('Vänta tills tävlingen har laddats.'); return; }
+  const id = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  saveP({id, namn: n, skapad: Date.now()});
+  $('#addName').value = ''; $('#addName').focus();
+});
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act, p = cur ? P.get(cur) : null;
+  if (act === 'bedom' && p) bedom(p.id, t.dataset.force === '1');
+  else if (act === 'stop') busy?.ctl?.abort();
+  else if (act === 'zoom') { zoom = zoom === 1 ? 2 : zoom === 2 ? 3 : 1; renderKaka(true); }
+  else if (act === 'manual' && p) { const q = clone(p); q.granser = [.15, .29, .43, .57, .71, .85]; q.granserJusterade = true; saveP(q); }
+  else if (act === 'strukturok' && p) { const q = clone(p); q.strukturOk = true; saveP(q); }
+  else if (act === 'reset' && p) { const q = clone(p); if (q.manuell) delete q.manuell[t.dataset.k]; saveP(q); }
+  else if (act === 'rename' && p) { const n = await ask('Byt namn', '', {input: p.namn, okText: 'Spara'}); if (n) { const q = clone(P.get(p.id)); q.namn = n; saveP(q); } }
+  else if (act === 'delete' && p) {
+    if (await ask('Ta bort ' + p.namn + '?', 'Deltagaren, bilden och bedömningen tas bort för gott.', {okText: 'Ta bort', danger: true})) {
+      const id = p.id; P.delete(id); location.hash = 'deltagare';
+      await del('deltagare/' + id); if (p.foto?.doc) del('foton/' + id);
+      if (p.foto?.asset && assets) assets.delete(p.foto.asset).catch(() => {});
+      if (Array.isArray(meta.ordning) && meta.ordning.includes(id)) { const m = clone(meta); m.ordning = m.ordning.filter(x => x !== id); saveMeta(m); }
+      renderAll();
+    }
+  }
+  else if (act === 'jamfor') jamfor();
+  else if (act === 'useCmp' && meta.jamforelse) { const m = clone(meta); m.ordning = meta.jamforelse.ordning.map(o => o.id).filter(id => P.has(id)); saveMeta(m); }
+  else if (act === 'byScore') { const m = clone(meta); delete m.ordning; saveMeta(m); }
+  else if (act === 'up' || act === 'down') {
+    const ids = ranked().map(x => x.p.id), i = ids.indexOf(t.dataset.id), k = act === 'up' ? i - 1 : i + 1;
+    if (i < 0 || k < 0 || k >= ids.length) return;
+    [ids[i], ids[k]] = [ids[k], ids[i]];
+    const m = clone(meta); m.ordning = ids; saveMeta(m);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset?.act) return;
+  const p = cur ? P.get(cur) : null; if (!p) return;
+  if (t.dataset.act === 'file') { takePhoto(p.id, t.files?.[0]); t.value = ''; }
+  else if (t.dataset.act === 'slide') { const q = clone(p); q.manuell = q.manuell || {}; q.manuell[t.dataset.k] = +t.value; saveP(q); }
+  else if (t.dataset.act === 'hojd') { const q = clone(p); const v = num(t.value); if (v != null && v > 0) q.hojdCm = v; else delete q.hojdCm; saveP(q); }
+});
+document.addEventListener('pointerdown', e => {
+  const hd = e.target.closest('.hd'); const p = cur ? P.get(cur) : null; if (!hd || !p?.granser) return;
+  e.preventDefault(); drag = {i: +hd.dataset.i, g: [...p.granser], moved: false};
+  try { hd.setPointerCapture(e.pointerId); } catch {}
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return; const st = $('#stage'); if (!st) return;
+  const r = st.getBoundingClientRect(), i = drag.i, g = drag.g;
+  const lo = i > 0 ? g[i - 1] + .004 : 0, hi = i < 5 ? g[i + 1] - .004 : 1;
+  g[i] = clamp((e.clientY - r.top) / r.height, lo, hi); drag.moved = true;
+  drawOvl(); renderRight();
+});
+const endDrag = () => {
+  if (!drag) return; const d = drag; drag = null;
+  const p = P.get(cur); if (!p || !d.moved) { drawOvl(); return; }
+  const q = clone(p); q.granser = d.g.map(v => Math.round(v * 10000) / 10000); q.granserJusterade = true; saveP(q);
+};
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+document.addEventListener('keydown', e => {
+  const hd = e.target.closest?.('.hd'); if (!hd || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  const p = P.get(cur); if (!p?.granser) return;
+  e.preventDefault();
+  const i = +hd.dataset.i, g = [...p.granser], step = e.shiftKey ? .01 : .002;
+  const lo = i > 0 ? g[i - 1] + .004 : 0, hi = i < 5 ? g[i + 1] - .004 : 1;
+  g[i] = clamp(g[i] + (e.key === 'ArrowUp' ? -step : step), lo, hi);
+  const q = clone(p); q.granser = g; q.granserJusterade = true;
+  saveP(q).finally(() => {}); drawOvl();
+  const again = document.querySelector(`.hd[data-i="${i}"]`); again?.focus();
+});
+addEventListener('hashchange', () => { renderAll(); scrollTo(0, 0); });
+
+/* ---------- boot ---------- */
+function useLocal() {
+  mode = 'local';
+  const o = lread();
+  P = new Map(Object.entries(o.deltagare || {}));
+  meta = o.meta?.topplista || {};
+  renderAll();
+}
+async function boot() {
+  renderAll();
+  if (!window.claude?.use) { useLocal(); sampleChecked = true; renderNote(); return; }
+  claude.use('sample').then(async s => {
+    if (s) { try { const l = await s.limits(); if (l?.images) { sample = s; imgLimits = l.images; } } catch {} }
+    sampleChecked = true; renderAll();
+  }).catch(() => { sampleChecked = true; renderAll(); });
+  claude.use('assets').then(a => { assets = a; }).catch(() => {});
+  let d = null; try { d = await claude.use('db'); } catch {}
+  if (!d) { useLocal(); return; }
+  db = d; mode = 'db';
+  let first = true;
+  const slow = setTimeout(() => { if (first) { $('#note').textContent = 'Tävlingen går inte att nå just nu. Visar det som finns.'; $('#note').hidden = false; } }, 10000);
+  db.collection('deltagare').onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { first = false; clearTimeout(slow); }
+    const m = new Map(); for (const s of snap.docs) { const v = s.data(); if (v && typeof v.namn === 'string') m.set(s.id, {...v, id: s.id}); }
+    P = m;
+    if (drag) return;
+    renderAll();
+  }, () => { clearTimeout(slow); toast('Kontakten med lagringen bröts. Ladda om sidan.'); });
+  db.doc('meta/topplista').onSnapshot(s => { meta = s.exists ? (s.data() || {}) : {}; if (!drag) { renderStats(); if (route().v === 'T') renderTopp(); } }, () => {});
+}
+boot();
+}
+</script>
+</body>
+</html>
