@@ -20,7 +20,7 @@ App för släkttävlingen Mormorskakan. Alla bakar samma recept: en kaka i fem l
 | Slät smörblandning, inte kornig | 10 % |
 | Ren färg på smörblandningen | 10 % |
 
-Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoäng = 10 − 20 × variationskoefficienten, i snitt över mätlinjerna (0 till 10). Ljusa lager hälften så tjocka som de bruna ger cirka 4, två tredjedelar ger cirka 6.
+Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoäng = 10 × e^(−variationskoefficienten / 0,4), i snitt över mätlinjerna. Ljusa lager två tredjedelar så tjocka som de bruna ger cirka 6,3, hälften cirka 4,7, en tredjedel cirka 3,3 och en fjärdedel cirka 2,7. Kurvan ger aldrig 0, så även kakor med mycket tunna ljusa lager går att rangordna.
 
 ## Körning
 
