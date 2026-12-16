@@ -20,7 +20,12 @@ App för släkttävlingen Mormorskakan. Alla bakar samma recept: en kaka i fem l
 | Slät smörblandning, inte kornig | 10 % |
 | Ren färg på smörblandningen | 10 % |
 
-Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoäng = 10 × e^(−variationskoefficienten / 0,4), i snitt över mätlinjerna. Ljusa lager två tredjedelar så tjocka som de bruna ger cirka 6,3, hälften cirka 4,7, en tredjedel cirka 3,3 och en fjärdedel cirka 2,7. Kurvan ger aldrig 0, så även kakor med mycket tunna ljusa lager går att rangordna.
+Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoängen är snittet av två uträknade delar:
+
+- **Balans** = 10 × e^(−cv / 0,4), där cv är lagrens avvikelse från 20 % var. Fångar främst hur tjocka de ljusa lagren är jämfört med de bruna.
+- **Likformighet** = 10 × e^(−u / 0,2), där u är snittet av variationen mellan de bruna lagren, mellan de ljusa lagren och för varje lager mellan mätlinjerna, alltså längs biten.
+
+Med raka, jämna lager ger ljusa lager två tredjedelar så tjocka som de bruna cirka 8, hälften cirka 7, en tredjedel cirka 6,4 och en fjärdedel cirka 6. Böljande eller avsmalnande lager drar ned likformigheten. Uppdelningen kommer från bilder på toppkakor: nästan alla har tunna ljusa lager, och det som skiljer dem från resten är raka, parallella lager.
 
 ## Körning
 
