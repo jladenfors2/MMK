@@ -73,16 +73,18 @@ section[hidden]{display:none}
 .kgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:860px){.kgrid{grid-template-columns:1fr}}
 .viewport{overflow:auto;border-radius:16px;background:var(--panel);max-height:78vh}
-.stage{position:relative;width:100%;user-select:none;-webkit-user-select:none}
-.stage img{display:block;width:100%;height:auto}
+.stage{position:relative;width:100%;aspect-ratio:4/3;user-select:none;-webkit-user-select:none}
 .ovl{position:absolute;inset:0;pointer-events:none}
-.vline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.85);filter:drop-shadow(0 0 1px #000)}
-.bl{position:absolute;left:0;right:0;height:0;border-top:2px solid #ffde59;filter:drop-shadow(0 0 1.5px #000)}
-.bl.edge{border-top-color:#7fe3ff}
-.hd{position:absolute;right:6px;top:-22px;width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:ns-resize;display:grid;place-items:center}
-.hd::after{content:"";width:22px;height:22px;border-radius:50%;background:#ffde59;border:3px solid #000}
-.bl.edge .hd::after{background:#7fe3ff}
-.ll{position:absolute;left:8px;transform:translateY(-50%);background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:800;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.stage{overflow:hidden}
+.stage img{position:absolute;max-width:none}
+.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lines line{stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}
+.lines line.sh{stroke:#000;stroke-width:5}
+.hd{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:none;cursor:move;display:grid;place-items:center}
+.hd::after{content:"";width:14px;height:14px;border-radius:50%;background:#ffde59;border:2.5px solid #000}
+.hd.edge::after{background:#7fe3ff;width:16px;height:16px}
+.hd:focus-visible{outline:none}.hd:focus-visible::after{outline:3px solid var(--acc)}
+.mlab{position:absolute;transform:translate(-50%,-140%);background:rgba(0,0,0,.75);color:#fff;font-size:12px;font-weight:800;padding:1px 7px;border-radius:7px;white-space:nowrap;pointer-events:none}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
 .nophoto{display:grid;gap:14px;place-items:center;text-align:center;padding:32px 20px;border:2px dashed var(--line);border-radius:18px}
@@ -230,7 +232,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <section id="vT" hidden></section>
 
-  <p class="foot">Poäng: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %. Fel antal lager eller fel ordning ger 10 poängs avdrag. Lagerjämnheten räknas ut matematiskt från de uppmätta lagergränserna.</p>
+  <p class="foot">Poäng: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %. Fel antal lager eller fel ordning ger 10 poängs avdrag. Lagerjämnheten räknas ut matematiskt från mätlinjer över flera bitar: 10 − 20 × variationskoefficienten mellan lagrens tjocklek.</p>
 </main>
 
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -249,28 +251,34 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d = 1) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('sv-SE', {minimumFractionDigits: d, maximumFractionDigits: d}) : '–';
 const r1 = n => Math.round(n * 10) / 10;
+const r4 = n => Math.round(n * 10000) / 10000;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const clone = o => JSON.parse(JSON.stringify(o));
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(',', '.')) ? +v.replace(',', '.') : null);
+const FULL = {x: 0, y: 0, w: 1, h: 1};
+const JK = 20; // jämnhet = 10 − JK × variationskoefficient
 
 const KRIT = [
-  {k: 'jamnhet', n: 'Lika tjocka lager', d: 'Räknas från de uppmätta lagergränserna', w: .35},
+  {k: 'jamnhet', n: 'Lika tjocka lager', d: 'Räknas från mätlinjerna över bitarna', w: .35},
   {k: 'avgransning', n: 'Tydlig avgränsning', d: 'Skarpa, raka gränser utan inblandning', w: .25},
   {k: 'saftighet', n: 'Saftig sockerkaka', d: 'Inte torr, smulig eller hålig', w: .20},
   {k: 'textur', n: 'Slät smörblandning', d: 'Inte kornig, sockret ska ha smält in', w: .10},
   {k: 'farg', n: 'Ren färg på smörblandningen', d: 'Jämn och ljus, inte missfärgad', w: .10}
 ];
 const KORT = {jamnhet: 'Jämnhet', avgransning: 'Gränser', saftighet: 'Saftig', textur: 'Textur', farg: 'Färg'};
+const LAYER = ['#6b3f24', '#e9d29a'];
 const CAKE_ICON = '<svg viewBox="0 0 100 80" aria-hidden="true"><rect x="5" y="10" width="90" height="13" fill="#6b3f24"/><rect x="5" y="23" width="90" height="12" fill="#e9d29a"/><rect x="5" y="35" width="90" height="13" fill="#6b3f24"/><rect x="5" y="48" width="90" height="12" fill="#e9d29a"/><rect x="5" y="60" width="90" height="13" fill="#6b3f24"/></svg>';
 
-let db = null, assets = null, sample = null, imgLimits = null;
+let db = null, assets = null, sample = null, imgLimits = null, sampleChecked = false;
 let mode = 'loading';            // loading | db | local
 let P = new Map();               // id -> deltagare
 let meta = {};                   // topplista
 let cur = null;                  // id of open cake
 let busy = null;                 // {id, kind, start, ctl, text}
 let drag = null;
-let zoom = 1;
+let zoom = 1, showFull = false;
+let nat = {w: 0, h: 0};          // natural size of the open photo
 const blobs = new Map();         // id -> Blob (full image this session)
 const photoData = new Map();     // id -> dataURL (fallback storage)
 const queue = new Map();
@@ -297,24 +305,42 @@ function del(path) {
   if (o[c]) delete o[c][id]; lwrite(o);
   return Promise.resolve();
 }
-function saveP(p) { P.set(p.id, p); renderAll(); return put('deltagare/' + p.id, p); }
-function saveMeta(m) { meta = m; renderAll(); return put('meta/topplista', m); }
+function saveP(p) { P.set(p.id, p); renderAll(); return put('deltagare/' + p.id, p).catch(() => {}); }
+function saveMeta(m) { meta = m; renderAll(); return put('meta/topplista', m).catch(() => {}); }
 
-/* ---------- scoring ---------- */
-function jamnhet(g) {
-  if (!Array.isArray(g) || g.length !== 6) return null;
-  const t = []; for (let i = 0; i < 5; i++) t.push(g[i + 1] - g[i]);
-  const sum = t.reduce((a, b) => a + b, 0); if (sum <= 0 || t.some(x => x <= 0)) return null;
-  const m = sum / 5, sd = Math.sqrt(t.reduce((a, b) => a + (b - m) ** 2, 0) / 5), cv = sd / m;
-  return {t, andel: t.map(x => x / sum), cv, maxdev: Math.max(...t.map(x => Math.abs(x / sum - .2))), poang: clamp(10 - cv * 40, 0, 10)};
+/* ---------- measurement & scoring ---------- */
+// A measurement is a line across the layers of one piece: a and b are its ends
+// (fractions of the cropped view), t holds the four inner boundaries as fractions of a→b.
+function matningar(p) {
+  if (Array.isArray(p.matningar)) return p.matningar;
+  if (Array.isArray(p.granser) && p.granser.length === 6) {
+    const g = p.granser, x = p.ai?.matning?.x ?? .5, L = g[5] - g[0];
+    if (L > 0) return [{a: [x, g[0]], b: [x, g[5]], t: g.slice(1, 5).map(v => (v - g[0]) / L)}];
+  }
+  return [];
+}
+function bit(m) {
+  if (!m || !Array.isArray(m.t) || m.t.length !== 4) return null;
+  const g = [0, ...m.t, 1], andel = [];
+  for (let i = 0; i < 5; i++) andel.push(g[i + 1] - g[i]);
+  if (andel.some(x => x <= 0)) return null;
+  const sd = Math.sqrt(avg(andel.map(x => (x - .2) ** 2)));
+  return {andel, cv: sd / .2};
+}
+function jamnhet(ms) {
+  const b = (ms || []).map(bit).filter(Boolean);
+  if (!b.length) return null;
+  const andel = [0, 1, 2, 3, 4].map(i => avg(b.map(x => x.andel[i])));
+  const cv = avg(b.map(x => x.cv));
+  return {bitar: b, andel, cv, maxdev: Math.max(...andel.map(a => Math.abs(a - .2))), poang: clamp(10 - JK * cv, 0, 10)};
 }
 const strukturFel = p => !p.strukturOk && p.ai?.struktur && (num(p.ai.struktur.antalLager) !== 5 || p.ai.struktur.ordningKorrekt === false);
-function poang(p) {
+function poang(p, ms) {
   const s = {}, src = {};
   for (const {k} of KRIT) {
     const m = num(p.manuell?.[k]);
     if (m != null) { s[k] = m; src[k] = 'manuell'; continue; }
-    if (k === 'jamnhet') { const j = jamnhet(p.granser); if (j) { s[k] = r1(j.poang); src[k] = 'matt'; continue; } }
+    if (k === 'jamnhet') { const j = jamnhet(ms || matningar(p)); if (j) { s[k] = r1(j.poang); src[k] = 'matt'; continue; } }
     const a = num(p.ai?.poang?.[k]);
     s[k] = a; src[k] = a != null ? 'ai' : null;
   }
@@ -329,8 +355,7 @@ function ranked() {
   if (Array.isArray(meta.ordning) && meta.ordning.length) {
     const pos = new Map(meta.ordning.map((id, i) => [id, i]));
     const inO = sc.filter(x => pos.has(x.p.id)).sort((a, b) => pos.get(a.p.id) - pos.get(b.p.id));
-    const rest = sc.filter(x => !pos.has(x.p.id));
-    return [...inO, ...rest];
+    return [...inO, ...sc.filter(x => !pos.has(x.p.id))];
   }
   return sc;
 }
@@ -341,10 +366,12 @@ async function bitmap(file) {
   catch { return await loadImg(URL.createObjectURL(file)); }
 }
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-function scaled(src, max) {
-  const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, s = Math.min(1, max / Math.max(w, h));
-  const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+const dims = src => ({w: src.naturalWidth || src.width, h: src.naturalHeight || src.height});
+function scaled(src, max, r = FULL) {
+  const {w: W, h: H} = dims(src), sw = r.w * W, sh = r.h * H, s = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * s)); c.height = Math.max(1, Math.round(sh * s));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(src, r.x * W, r.y * H, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
 const toBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q));
@@ -360,14 +387,14 @@ function photoSrc(p) {
 }
 async function getBlob(p) {
   if (blobs.has(p.id)) return blobs.get(p.id);
-  let src = photoSrc(p);
-  if (!p.foto?.asset && !photoData.has(p.id)) { await loadPhotoData(p); src = photoSrc(p); }
+  if (!p.foto?.asset && !photoData.has(p.id)) await loadPhotoData(p);
+  const src = photoSrc(p);
   if (!src) throw new Error('Ingen bild');
   if (src.startsWith('data:')) { const b = dataToBlob(src); blobs.set(p.id, b); return b; }
-  try {
-    const img = await loadImg(src); const b = await toBlob(scaled(img, 1600), .88); blobs.set(p.id, b); return b;
-  } catch { if (p.thumb) return dataToBlob(p.thumb); throw new Error('Bilden kunde inte läsas'); }
+  try { const img = await loadImg(src); const b = await toBlob(scaled(img, 3200), .9); blobs.set(p.id, b); return b; }
+  catch { if (p.thumb) return dataToBlob(p.thumb); throw new Error('Bilden kunde inte läsas'); }
 }
+async function getSource(p) { return bitmap(await getBlob(p)); }
 async function loadPhotoData(p) {
   if (p.foto?.asset || photoData.has(p.id) || !p.foto?.doc) return;
   try {
@@ -375,45 +402,74 @@ async function loadPhotoData(p) {
     else { const d = lread().foton?.[p.id]?.data; if (d) photoData.set(p.id, d); }
   } catch {}
 }
+function padRect(r) {
+  if (!r) return {...FULL};
+  let {x, y, w, h} = r;
+  const px = Math.max(.04, w * .08), py = Math.max(.04, h * .08);
+  x -= px; y -= py; w += 2 * px; h += 2 * py;
+  if (w < .2) { x -= (.2 - w) / 2; w = .2; }
+  if (h < .2) { y -= (.2 - h) / 2; h = .2; }
+  x = clamp(x, 0, 1); y = clamp(y, 0, 1); w = Math.min(w, 1 - x); h = Math.min(h, 1 - y);
+  return {x: r4(x), y: r4(y), w: r4(w), h: r4(h)};
+}
 
-/* Rough image quality check, done locally before any judging */
+/* Rough local image check: runs instantly, before anything is sent to Claude */
 function kvalitet(src) {
-  const c = scaled(src, 512), x = c.getContext('2d'), w = c.width, h = c.height;
-  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Float32Array(n);
+  const c = scaled(src, 1024), x = c.getContext('2d'), w = c.width, h = c.height;
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Float32Array(n), hist = new Uint32Array(256);
   let s = 0, s2 = 0, lo = 0, hi = 0;
-  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; g[j] = y; s += y; s2 += y * y; if (y < 8) lo++; if (y > 247) hi++; }
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+    const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; g[j] = y; s += y; s2 += y * y; hist[y | 0]++;
+    if (y < 8) lo++; if (y > 247) hi++;
+  }
   const mean = s / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
-  let ls = 0, ls2 = 0, m = 0;
-  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) { const i = y * w + xx; const L = g[i - w] + g[i + w] + g[i - 1] + g[i + 1] - 4 * g[i]; ls += L; ls2 += L * L; m++; }
-  const lap = ls2 / m - (ls / m) ** 2;
-  const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height, ms = Math.min(W0, H0);
+  // colour cast, measured on the brightest fifth (cloth, paper, plate should be near white)
+  let acc = 0, thr = 255; while (thr > 0 && acc < n * .2) acc += hist[thr--];
+  let R = 0, B = 0, k = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) if (g[j] >= thr) { R += d[i]; B += d[i + 2]; k++; }
+  const rb = R / Math.max(1, B);
+  // blur: Crété-Roffet metric (how much a further 9-px blur changes the image; 0 sharp, 1 very blurry)
+  const bl = (dx, dy) => {
+    let dF = 0, dV = 0;
+    const box = new Float32Array(n);
+    for (let yy = 4; yy < h - 4; yy++) for (let xx = 4; xx < w - 4; xx++) {
+      let a = 0; for (let t = -4; t <= 4; t++) a += g[(yy + t * dy) * w + xx + t * dx]; box[yy * w + xx] = a / 9;
+    }
+    for (let yy = 5; yy < h - 5; yy++) for (let xx = 5; xx < w - 5; xx++) {
+      const i = yy * w + xx, j = i - dy * w - dx;
+      const f = Math.abs(g[i] - g[j]), b = Math.abs(box[i] - box[j]);
+      dF += f; dV += Math.max(0, f - b);
+    }
+    return dF > 0 ? 1 - dV / dF : 1;
+  };
+  const blur = Math.max(bl(1, 0), bl(0, 1));
+  const {w: W0, h: H0} = dims(src), ms = Math.min(W0, H0);
   const rows = [
-    {n: 'Upplösning', v: W0 + ' × ' + H0 + ' px', st: ms >= 900 ? 'ok' : ms >= 500 ? 'warn' : 'bad', t: ms >= 900 ? 'Tillräcklig' : ms >= 500 ? 'Låg, detaljer kan gå förlorade' : 'För låg'},
-    {n: 'Ljus', v: Math.round(mean / 2.55) + ' %', st: mean >= 70 && mean <= 200 ? 'ok' : mean >= 45 && mean <= 225 ? 'warn' : 'bad', t: mean < 70 ? 'Mörk bild' : mean > 200 ? 'Ljus bild' : 'Bra exponering'},
-    {n: 'Kontrast', v: Math.round(sd), st: sd >= 35 ? 'ok' : sd >= 20 ? 'warn' : 'bad', t: sd >= 35 ? 'Lagren bör synas' : 'Svag kontrast mellan lagren'},
-    {n: 'Skärpa', v: Math.round(lap), st: lap >= 80 ? 'ok' : lap >= 30 ? 'warn' : 'bad', t: lap >= 80 ? 'Skarp' : lap >= 30 ? 'Något suddig' : 'Suddig, ta om'},
-    {n: 'Utfrätt/svart', v: Math.round((lo + hi) / n * 100) + ' %', st: (lo + hi) / n < .08 ? 'ok' : (lo + hi) / n < .2 ? 'warn' : 'bad', t: hi / n > lo / n ? 'Överexponerade partier' : 'Svarta partier'}
+    {n: 'Upplösning', v: W0 + ' × ' + H0 + ' px', st: ms >= 1500 ? 'ok' : ms >= 700 ? 'warn' : 'bad', t: ms >= 1500 ? 'Räcker för utsnitt' : ms >= 700 ? 'Låg, gå närmare nästa gång' : 'För låg, ta ett nytt kort'},
+    {n: 'Ljus', v: Math.round(mean / 2.55) + ' %', st: mean >= 75 && mean <= 205 ? 'ok' : mean >= 45 && mean <= 225 ? 'warn' : 'bad', t: mean < 75 ? 'Mörk bild, tänd mer ljus eller använd blixt' : mean > 205 ? 'Mycket ljus bild' : 'Bra exponering'},
+    {n: 'Skärpa', v: fmt(blur, 2), st: blur < .35 ? 'ok' : blur < .45 ? 'warn' : 'bad', t: blur < .35 ? 'Skarp' : blur < .45 ? 'Något suddig' : 'Suddig, håll mobilen stilla'},
+    {n: 'Färgstick', v: fmt(rb, 2), st: rb <= 1.25 && rb >= .85 ? 'ok' : 'warn', t: rb > 1.6 ? 'Kraftigt varmt ljus, färgen bedöms mot duken' : rb > 1.25 ? 'Varmt ljus' : rb < .85 ? 'Kallt ljus' : 'Neutralt ljus'},
+    {n: 'Kontrast', v: Math.round(sd), st: sd >= 35 ? 'ok' : sd >= 20 ? 'warn' : 'bad', t: sd >= 35 ? 'God' : 'Svag'},
+    {n: 'Utfrätt/svart', v: Math.round((lo + hi) / n * 100) + ' %', st: (lo + hi) / n < .08 ? 'ok' : (lo + hi) / n < .2 ? 'warn' : 'bad', t: (lo + hi) / n < .08 ? 'Inga stora partier' : hi > lo ? 'Överexponerade partier' : 'Svarta partier'}
   ];
   const bad = rows.filter(r => r.st === 'bad').length, warn = rows.filter(r => r.st === 'warn').length;
-  const st = bad ? 'bad' : warn >= 2 ? 'warn' : 'ok';
-  return {rows, st, betyg: r1(rows.reduce((a, r) => a + (r.st === 'ok' ? 10 : r.st === 'warn' ? 6 : 2), 0) / rows.length), tid: Date.now()};
+  return {rows, st: bad ? 'bad' : warn >= 2 ? 'warn' : 'ok', rb: r1(rb * 10) / 10, betyg: r1(rows.reduce((a, r) => a + (r.st === 'ok' ? 10 : r.st === 'warn' ? 6 : 2), 0) / rows.length), tid: Date.now()};
 }
 
 /* ---------- photo intake ---------- */
 async function takePhoto(id, file) {
-  if (!file) return;
-  const p0 = P.get(id); if (!p0) return;
+  if (!file || !P.get(id)) return;
   busy = {id, kind: 'foto', start: Date.now(), text: 'Förbereder bilden…'}; renderKaka(true);
   try {
     const bm = await bitmap(file);
     const kv = kvalitet(bm);
-    const main = scaled(bm, 1600), blob = await toBlob(main, .88);
-    const thumb = scaled(bm, 360).toDataURL('image/jpeg', .72);
+    const main = scaled(bm, 3200), blob = await toBlob(main, .88);
     blobs.set(id, blob);
-    const p = clone(P.get(id) || p0);
+    const p = clone(P.get(id));
     const oldAsset = p.foto?.asset;
-    p.thumb = thumb; p.kval = kv; delete p.ai; delete p.granser; delete p.manuell; delete p.strukturOk; delete p.granserJusterade;
-    p.fotoTid = Date.now();
+    for (const k of ['ai', 'kontroll', 'crop', 'matningar', 'granser', 'manuell', 'strukturOk', 'granserJusterade']) delete p[k];
+    p.thumb = scaled(bm, 360).toDataURL('image/jpeg', .72); p.kval = kv; p.fotoTid = Date.now();
+    p.bild = {w: main.width, h: main.height};
     let stored = false;
     if (assets) {
       busy.text = 'Laddar upp bilden…'; renderBusy();
@@ -425,56 +481,106 @@ async function takePhoto(id, file) {
       photoData.set(id, d); p.foto = {doc: true};
       await put('foton/' + id, {data: d}).catch(() => {});
     }
-    busy = null;
+    busy = null; showFull = false;
     await saveP(p);
     if (oldAsset && assets && oldAsset !== p.foto.asset) assets.delete(oldAsset).catch(() => {});
     renderKaka(true);
-    toast(kv.st === 'bad' ? 'Bilden har kvalitetsproblem, se steg 1.' : 'Bilden är sparad.');
-  } catch (e) {
+    toast('Bilden är sparad.');
+  } catch {
     busy = null; renderKaka(true); toast('Bilden kunde inte läsas. Prova en JPEG- eller PNG-bild.');
   }
 }
 
-/* ---------- Claude: single cake ---------- */
-function promptKaka(p, force) {
-  return `Du är huvuddomare i "Mormorskakan", en släkttävling i bakning. Alla deltagare bakar samma recept. Bilden visar snittytan på en deltagares kaka.
+/* ---------- Claude prompts ---------- */
+const RECEPT = `RECEPTET: Alla deltagare har bakat samma recept, en kaka i exakt fem lager. Uppifrån och ned (eller från ena sidan till den andra om biten ligger ned): brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka. Tre bruna lager och två ljusa.
 
-RECEPTET: Kakan ska ha exakt fem lager. Uppifrån och ned: brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka. Alltså tre bruna sockerkakslager och två ljusa lager av smör och socker. Eventuell dekor, strössel eller glasyr ovanpå räknas inte som lager.
+SÅ SER BILDERNA UT: Kakan serveras nästan alltid uppskuren i små bitar eller stavar på ett fat. Bitarna kan stå upp, ligga ned eller ligga snett, så lagren syns som ränder i valfri riktning, vågrätt, lodrätt eller diagonalt. Bara snittytor visar lagren; en bit som visas rakt ovanifrån visar bara det översta bruna lagret. Bilderna tas ofta vid ett middagsbord i kvällsljus eller levande ljus, så de kan vara mörka, brusiga, något suddiga och ha ett varmt gul-, orange- eller rödstick. Ofta ligger en lapp med kakans tävlingsnummer vid fatet.`;
 
-KRITERIER:
-1. jamnhet: alla fem lager ska vara exakt lika tjocka (20 % av höjden var).
-2. avgransning: gränserna mellan lagren ska vara skarpa, raka och tydliga, utan att lagren flyter ihop eller blandas.
-3. saftighet: sockerkakan ska se saftig och mjuk ut, inte torr, smulig, kompakt eller med stora hål.
-4. textur: smörblandningen ska vara slät, inte kornig (synliga sockerkorn, grynig yta eller osmält socker drar ned).
-5. farg: smörblandningen ska ha jämn, ren och ljus färg, inte missfärgad (grå, brunaktig, fläckig, smulor av sockerkaka inblandade, oljig/separerad).
+function promptKontroll() {
+  return `Du hjälper domaren i släkttävlingen "Mormorskakan".
 
-STEG 1, BILDKVALITET: Gör först en grov bedömning av om bilden går att bedöma: skärpa, ljus, att snittytan syns tydligt och någorlunda rakt från sidan, och att alla lager syns. ${force ? 'Domaren har valt att bedöma även om bilden har brister: gör din bästa bedömning och sänk "saker" om du är osäker.' : 'Om bilden inte går att bedöma tillförlitligt: sätt kvalitet.godkand=false, förklara varför och vad fotografen ska göra annorlunda, och sätt poang till null.'}
+${RECEPT}
 
-STEG 2, MÄTNING (viktigast, gör det noggrant): Välj en lodrät linje genom snittytan där lagren syns tydligast och är som rakast, oftast nära mitten. Ange x för linjen som andel av bildens bredd (0 = vänsterkant, 1 = högerkant). Ange sedan sex y-positioner längs den linjen, som andel av bildens höjd (0 = bildens överkant, 1 = underkant), i ordning uppifrån: kakans överkant (exklusive dekor), gränsen lager 1/2, 2/3, 3/4, 4/5, och kakans underkant (exklusive fat/papper). Gränsen ligger exakt där färgen skiftar mellan brunt och ljust. Använd tre decimaler. Mätningen används för att räkna ut jämnheten matematiskt, så precision är viktigare än något annat.
+UPPGIFT: Gör en snabb, grov kontroll av bildkvaliteten innan den riktiga bedömningen. Bedöm:
+1. Syns lagren på snittytan på minst två bitar så tydligt att man kan mäta hur tjockt varje lager är?
+2. Skärpa (fokus, rörelseoskärpa), ljus (för mörkt, brus) och färgstick.
+3. Hur stor del av bilden fatet med kakbitarna upptar.
+Underkänn (godkand=false) bara om lagren inte går att urskilja och mäta på någon bit. En mörk eller varm bild där lagren ändå syns ska godkännas, med problemen angivna. Ge betyg 0–10 för hur bra bilden är för just den här bedömningen.
 
-STEG 3, STRUKTUR OCH POÄNG: Räkna antalet synliga lager och om ordningen brun-ljus-brun-ljus-brun stämmer. Ge poäng 0–10 med en decimal för varje kriterium. Var en sträng men rättvis domare: 10 = perfekt, 8 = mycket bra, 6 = godkänt med tydliga brister, 4 = stora brister, 2 = misslyckat. Undvik att ge samma poäng av bekvämlighet; använd hela skalan och decimalerna för att skilja kakor åt.
+Ange också "ruta": en rektangel som omsluter alla kakbitar där lagren syns, som andelar av bildens bredd och höjd (x, y = övre vänstra hörnet; alla värden 0–1). Ta inte med nummerlappen eller annat runt fatet. Läs av tävlingsnumret om det finns en lapp ("" annars). Nämn något i bilden som borde vara vitt eller neutralt (duk, papper, fat) som referens för färgen.
 
-Svara endast med JSON enligt detta exempel:
-{"kvalitet":{"godkand":true,"betyg":8.5,"problem":[],"rad":"Kort råd till fotografen"},
+Svara endast med JSON enligt exemplet:
+{"godkand":true,"betyg":5.5,"problem":["Mörk bild med varmt färgstick","Lätt rörelseoskärpa"],"rad":"Ett konkret råd till fotografen, till exempel gå närmare och tänd taklampan","ruta":{"x":0.05,"y":0.38,"w":0.72,"h":0.24},"lapp":"3","bitarMedSynligaLager":12,"fargstick":"varmt","vitReferens":"bordsduken"}
+"fargstick" är "neutralt", "varmt" eller "kallt". All text på svenska.`;
+}
+
+function promptBedom(k, force, nImg) {
+  const ljus = k ? `Förkontrollen av hela bilden: bildbetyg ${fmt(k.betyg)} av 10${k.problem.length ? ', problem: ' + k.problem.join('; ') : ''}. Färgstick: ${k.fargstick || 'okänt'}${k.vitReferens ? ', vitreferens: ' + k.vitReferens : ''}.` : '';
+  const farg = k && k.fargstick && k.fargstick !== 'neutralt'
+    ? `Bilden har ${k.fargstick}t färgstick. Bedöm smörblandningens färg relativt ${k.vitReferens || 'det som borde vara vitt i bilden'}: har den samma ton som referensen är det ljuset och inte en missfärgning. Dra bara ned för gråhet, bruna inslag, smulor av sockerkaka i det ljusa lagret, fläckar, oljighet eller färgskillnader inom och mellan bitarna.`
+    : 'Bedöm smörblandningens färg mot det som borde vara vitt i bilden, om något sådant syns.';
+  return `Du är huvuddomare i släkttävlingen "Mormorskakan" och ska bedöma en kaka med hög noggrannhet.
+
+${RECEPT}
+
+BILDERNA: Bild 1 är ett förstorat utsnitt av fatet med de bitar där lagren syns bäst.${nImg > 1 ? ' Bild 2 är hela originalbilden, för sammanhang.' : ''} Gör alla mätningar och koordinater på bild 1.
+${ljus}
+
+KRITERIER (bedöm kakan som helhet, utifrån flera bitar):
+1. jamnhet: alla fem lager ska vara exakt lika tjocka, 20 % var. Vanliga fel: de ljusa lagren är tunnare än de bruna, ytterlagren är tjockare än mittlagret, eller tjockleken varierar mellan bitarna.
+2. avgransning: skarpa, raka och tydliga gränser. Dra ned för vågiga gränser, lager som flyter ihop, ljust lager som saknas eller är avbrutet på delar av en bit, och smet som runnit in i grannlagret.
+3. saftighet: syns sällan säkert på foto. Tecken på torrhet: smuliga eller spruckna kanter, smulor på fatet, matt och grov porighet, hårda mörka kanter. Tecken på saftighet: jämn, fin porighet, mjuka kanter och svag glans. Sätt låg säkerhet när bilden inte visar det.
+4. textur: smörblandningen ska vara slät. Synliga sockerkorn, grynig eller ojämn yta drar ned. Syns inte detaljerna, sätt låg säkerhet.
+5. farg: ${farg}
+
+STEG 1, KVALITET: ${force ? 'Domaren har valt att bedöma även om bilden har brister. Gör din bästa bedömning och sätt låg säkerhet där du är osäker.' : 'Om lagren inte går att mäta på någon bit i bild 1, sätt kvalitet.godkand=false, förklara varför, ge ett konkret råd och sätt poang och matningar till null.'}
+
+STEG 2, MÄTNING (viktigast): Välj de 2–4 bitar i bild 1 där alla fem lager syns tydligast på snittytan. Dra för varje bit en rak mätlinje tvärs över lagren, vinkelrätt mot ränderna, från den yttre kanten av det ena yttre bruna lagret ("a") till den yttre kanten av det andra ("b"). Ange a och b som [x, y], andelar av bild 1:s bredd och höjd (0–1, från övre vänstra hörnet). Ange sedan de fyra inre gränserna mellan lagren som andelar av sträckan från a till b ("granser", stigande, tre decimaler). Helt lika lager ger [0.2, 0.4, 0.6, 0.8]; ljusa lager som är hälften så tjocka som de bruna ger ungefär [0.25, 0.375, 0.625, 0.75]. Gränsen ligger exakt där färgen skiftar mellan brunt och ljust. Mätningen räknas om till jämnhetspoäng matematiskt, så precision är viktigare än allt annat. När bitar ligger tätt intill varandra kan ränderna se ut att fortsätta över flera bitar: en mätlinje går bara över en bit och passerar exakt fem lager, brun, ljus, brun, ljus, brun. Hitta inte på bitar: hellre två säkra mätningar än fyra osäkra. Ange din säkerhet 0–1 för varje mätning.
+
+STEG 3, STRUKTUR OCH POÄNG: Räkna lagren och kontrollera ordningen brun-ljus-brun-ljus-brun. Ge poäng 0–10 med en decimal för alla fem kriterier och säkerhet 0–1 för varje. Skala: 10 perfekt, 8 mycket bra, 6 godkänt med tydliga brister, 4 stora brister, 2 misslyckat. Jämförelsepunkter för jamnhet: lika tjocka lager 9–10; ljusa lager två tredjedelar så tjocka som de bruna ca 6; ljusa lager hälften så tjocka ca 4; ljusa lager knappt synliga 1–2. Bedöm kakan, inte fotot: dra inte ned poäng för dålig belysning eller oskärpa, sänk i stället säkerheten. Skilj på kakfel och fotofel genom att jämföra med annat i bilden: är fatets mönster, duken eller kakans kanter skarpare än gränserna mellan lagren, eller syns de ljusa lagren bara som tunna, otydliga strimmor som sugits in i sockerkakan, då ligger felet i kakan och ska ge lägre poäng för avgränsning och jämnhet. Använd hela skalan och decimalerna så att kakor kan skiljas åt.
+
+Svara endast med JSON enligt exemplet:
+{"kvalitet":{"godkand":true,"betyg":6,"problem":[],"rad":""},
 "struktur":{"antalLager":5,"ordningKorrekt":true,"kommentar":""},
-"matning":{"x":0.52,"granser":[0.212,0.318,0.421,0.530,0.634,0.745],"saker":0.8},
-"poang":{"jamnhet":7.5,"avgransning":8.0,"saftighet":7.0,"textur":8.5,"farg":9.0},
+"matningar":[{"a":[0.312,0.224],"b":[0.355,0.611],"granser":[0.243,0.362,0.618,0.751],"saker":0.7}],
+"poang":{"jamnhet":4.5,"avgransning":7.0,"saftighet":6.5,"textur":7.0,"farg":7.5},
+"saker":{"jamnhet":0.7,"avgransning":0.7,"saftighet":0.4,"textur":0.4,"farg":0.6},
 "motivering":{"jamnhet":"…","avgransning":"…","saftighet":"…","textur":"…","farg":"…"},
 "sammanfattning":"2–3 meningar om kakan som helhet",
 "styrkor":["…"],"forbattringar":["…"]}
 All text på svenska.`;
 }
+
+const strArr = (a, n = 6) => Array.isArray(a) ? a.map(String).filter(Boolean).slice(0, n) : [];
+function validKontroll(r) {
+  if (!r || typeof r !== 'object') throw {code: 'invalid_json'};
+  const q = r.ruta, x = num(q?.x), y = num(q?.y), w = num(q?.w), h = num(q?.h);
+  const ruta = [x, y, w, h].every(v => v != null) && w > .02 && h > .02 ? {x: clamp(x, 0, 1), y: clamp(y, 0, 1), w: clamp(w, 0, 1), h: clamp(h, 0, 1)} : null;
+  return {godkand: r.godkand !== false, betyg: num(r.betyg), problem: strArr(r.problem), rad: String(r.rad || ''), ruta,
+    lapp: String(r.lapp ?? '').trim().slice(0, 12), bitar: num(r.bitarMedSynligaLager), fargstick: ['neutralt', 'varmt', 'kallt'].includes(r.fargstick) ? r.fargstick : '',
+    vitReferens: String(r.vitReferens || '').slice(0, 60), tid: Date.now()};
+}
 function validAI(r) {
   if (!r || typeof r !== 'object') throw {code: 'invalid_json'};
-  const o = {kvalitet: {godkand: r.kvalitet?.godkand !== false, betyg: num(r.kvalitet?.betyg), problem: Array.isArray(r.kvalitet?.problem) ? r.kvalitet.problem.map(String).slice(0, 6) : [], rad: String(r.kvalitet?.rad || '')}};
-  o.struktur = {antalLager: num(r.struktur?.antalLager), ordningKorrekt: r.struktur?.ordningKorrekt !== false, kommentar: String(r.struktur?.kommentar || '')};
-  const g = Array.isArray(r.matning?.granser) ? r.matning.granser.map(num) : [];
-  o.matning = {x: clamp(num(r.matning?.x) ?? .5, 0, 1), granser: g.length === 6 && g.every(v => v != null) ? g.map(v => clamp(v, 0, 1)).sort((a, b) => a - b) : null, saker: num(r.matning?.saker)};
-  o.poang = {}; o.motivering = {};
-  for (const {k} of KRIT) { const v = num(r.poang?.[k]); o.poang[k] = v == null ? null : r1(clamp(v, 0, 10)); o.motivering[k] = String(r.motivering?.[k] || ''); }
-  o.sammanfattning = String(r.sammanfattning || '');
-  o.styrkor = Array.isArray(r.styrkor) ? r.styrkor.map(String).slice(0, 6) : [];
-  o.forbattringar = Array.isArray(r.forbattringar) ? r.forbattringar.map(String).slice(0, 6) : [];
+  const pt = v => Array.isArray(v) && v.length === 2 && v.every(z => num(z) != null) ? [clamp(num(v[0]), 0, 1), clamp(num(v[1]), 0, 1)] : null;
+  const ms = [];
+  for (const m of (Array.isArray(r.matningar) ? r.matningar : []).slice(0, 5)) {
+    const a = pt(m?.a), b = pt(m?.b), g = Array.isArray(m?.granser) ? m.granser.map(num) : [];
+    if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < .02 || g.length !== 4 || g.some(v => v == null)) continue;
+    const t = g.map(v => clamp(v, .01, .99)).sort((u, v) => u - v);
+    if (bit({t})) ms.push({a: a.map(r4), b: b.map(r4), t: t.map(r4), saker: num(m.saker)});
+  }
+  const o = {
+    kvalitet: {godkand: r.kvalitet?.godkand !== false, betyg: num(r.kvalitet?.betyg), problem: strArr(r.kvalitet?.problem), rad: String(r.kvalitet?.rad || '')},
+    struktur: {antalLager: num(r.struktur?.antalLager), ordningKorrekt: r.struktur?.ordningKorrekt !== false, kommentar: String(r.struktur?.kommentar || '')},
+    matningar: ms, poang: {}, saker: {}, motivering: {},
+    sammanfattning: String(r.sammanfattning || ''), styrkor: strArr(r.styrkor), forbattringar: strArr(r.forbattringar)
+  };
+  for (const {k} of KRIT) {
+    const v = num(r.poang?.[k]); o.poang[k] = v == null ? null : r1(clamp(v, 0, 10));
+    const sk = num(r.saker?.[k]); o.saker[k] = sk == null ? null : clamp(sk, 0, 1);
+    o.motivering[k] = String(r.motivering?.[k] || '');
+  }
   return o;
 }
 const ERR = {
@@ -488,18 +594,34 @@ const ERR = {
   invalid_json: 'Svaret gick inte att tolka. Försök igen.',
   empty_completion: 'Claude gav inget svar. Försök igen.'
 };
+
+/* ---------- Claude: one cake, in two steps ---------- */
 async function bedom(id, force) {
   const p0 = P.get(id); if (!p0 || !sample || busy) return;
   const ctl = new AbortController();
-  busy = {id, kind: 'bedom', start: Date.now(), ctl, text: 'Claude granskar kakan…'}; renderKaka(true);
+  busy = {id, kind: 'bedom', start: Date.now(), ctl, text: 'Steg 1 av 2: kontrollerar bilden…'}; renderKaka(true);
   try {
-    const blob = await getBlob(p0);
-    const raw = await sample.json(promptKaka(p0, force), {images: [blob], modelTier: 'complex', signal: ctl.signal, cache: false});
-    const ai = validAI(raw); ai.tid = Date.now(); ai.tvingad = !!force;
+    const src = await getSource(p0);
+    let k = force && p0.kontroll ? p0.kontroll : null;
+    if (!k) {
+      const overview = await toBlob(scaled(src, 1600), .88);
+      k = validKontroll(await sample.json(promptKontroll(), {images: [overview], signal: ctl.signal, cache: false}));
+      const p = clone(P.get(id) || p0);
+      p.kontroll = k; p.crop = padRect(k.ruta);
+      for (const x of ['ai', 'matningar', 'granser', 'manuell', 'strukturOk', 'granserJusterade']) delete p[x];
+      await saveP(p);
+      if (!k.godkand && !force) { busy = null; renderAll(); toast('Bilden räcker inte för en säker bedömning, se steg 1.'); return; }
+    }
+    busy.text = 'Steg 2 av 2: Claude mäter lagren och bedömer…'; renderBusy();
+    const crop = (P.get(id) || p0).crop || padRect(k.ruta);
+    const images = [await toBlob(scaled(src, 2000, crop), .9)];
+    if ((imgLimits?.maxCount || 1) >= 2) images.push(await toBlob(scaled(src, 1200), .85));
+    const ai = validAI(await sample.json(promptBedom(k, force, images.length), {images, modelTier: 'complex', signal: ctl.signal, cache: false}));
+    ai.tid = Date.now(); ai.tvingad = !!force;
     const p = clone(P.get(id) || p0);
-    p.ai = ai; delete p.manuell; delete p.strukturOk; delete p.granserJusterade;
-    if (ai.matning.granser) p.granser = ai.matning.granser; else delete p.granser;
-    busy = null; await saveP(p);
+    p.ai = ai; p.crop = crop; p.matningar = ai.matningar;
+    for (const x of ['granser', 'manuell', 'strukturOk', 'granserJusterade']) delete p[x];
+    busy = null; showFull = false; await saveP(p);
   } catch (e) {
     busy = null;
     if (e?.code !== 'cancelled') toast(ERR[e?.code] || 'Bedömningen avbröts. Försök igen.');
@@ -509,12 +631,13 @@ async function bedom(id, force) {
 }
 
 /* ---------- Claude: compare all ---------- */
+async function cropOf(p, max) { const src = await getSource(p); return scaled(src, max, p.crop || FULL); }
 async function collage(list, startNo) {
   const cols = list.length <= 2 ? list.length : 2, rows = Math.ceil(list.length / cols), cw = 760, ch = 570;
   const c = document.createElement('canvas'); c.width = cols * cw; c.height = rows * ch;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   for (let i = 0; i < list.length; i++) {
-    const b = await getBlob(list[i].p), img = await loadImg(URL.createObjectURL(b));
+    const img = await cropOf(list[i].p, 1200);
     const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch, s = Math.min((cw - 16) / img.width, (ch - 16) / img.height);
     const w = img.width * s, h = img.height * s;
     x.drawImage(img, cx + (cw - w) / 2, cy + (ch - h) / 2, w, h);
@@ -525,17 +648,22 @@ async function collage(list, startNo) {
 }
 function promptJamfor(items, how) {
   const rows = items.map((x, i) => {
-    const j = jamnhet(x.p.granser);
-    return `Kaka ${i + 1}: totalpoäng ${fmt(x.tot)}; ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(x.s[k])).join(', ')}${j ? `; uppmätta lagerandelar uppifrån ${j.andel.map(a => fmt(a * 100)).join(' / ')} % (variationskoefficient ${fmt(j.cv * 100)} %)` : ''}${x.avdrag ? '; strukturavdrag 10 p' : ''}${x.p.ai?.sammanfattning ? '; domarens anteckning: ' + x.p.ai.sammanfattning : ''}`;
+    const j = jamnhet(matningar(x.p)), sk = x.p.ai?.saker || {};
+    const osaker = KRIT.filter(({k}) => sk[k] != null && sk[k] < .5).map(({k}) => KORT[k].toLowerCase());
+    return `Kaka ${i + 1}: totalpoäng ${fmt(x.tot)}; ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(x.s[k])).join(', ')}${j ? `; uppmätta lagerandelar ${j.andel.map(a => fmt(a * 100)).join(' / ')} % (medelvariation ${fmt(j.cv * 100)} %, ${j.bitar.length} bitar)` : ''}${osaker.length ? '; osäkert på foto: ' + osaker.join(', ') : ''}${x.avdrag ? '; strukturavdrag 10 p' : ''}${x.p.kontroll?.fargstick && x.p.kontroll.fargstick !== 'neutralt' ? '; fotot har ' + x.p.kontroll.fargstick + 't färgstick' : ''}${x.p.ai?.sammanfattning ? '; anteckning: ' + x.p.ai.sammanfattning : ''}`;
   }).join('\n');
-  return `Du är huvuddomare i släkttävlingen "Mormorskakan". Alla har bakat samma recept: fem lager, uppifrån brun sockerkaka, ljus smör- och sockerblandning, brun, ljus, brun. Vinnaren har mest lika tjocka lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
+  return `Du är huvuddomare i släkttävlingen "Mormorskakan".
 
-${how}
+${RECEPT}
 
-Varje kaka har redan bedömts enskilt (lagerjämnheten är uppmätt och uträknad matematiskt):
+Vinnaren har mest lika tjocka lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
+
+${how} Bilderna är utsnitt av faten.
+
+Varje kaka har redan bedömts enskilt; lagerjämnheten är uppmätt och uträknad matematiskt:
 ${rows}
 
-UPPGIFT: Jämför kakorna direkt mot varandra i bilderna och fastställ en slutlig placering. Utgå från poängen men låt den direkta jämförelsen avgöra när skillnaden är liten (under ca 3 poäng) eller när du ser något de enskilda bedömningarna missat. Om du flyttar en kaka förbi en med högre poäng, förklara konkret varför. Bedömningen är blind: du vet inte vem som bakat vad.
+UPPGIFT: Jämför kakorna direkt mot varandra och fastställ en slutlig placering. Utgå från poängen men låt den direkta jämförelsen avgöra när skillnaden är liten (under ca 3 poäng) eller när du ser något de enskilda bedömningarna missat. Fotona är tagna i olika ljus: jämför kakorna, inte fotona, och låt inte en ljusare eller skarpare bild ge fördel. Är skillnaden i ett kriterium osäker på grund av fotot, väg tyngre på jämnhet och avgränsning, som syns bäst. Om du flyttar en kaka förbi en med högre poäng, förklara konkret varför. Bedömningen är blind: du vet inte vem som bakat vad.
 
 Svara endast med JSON enligt exemplet:
 {"ordning":[{"kaka":2,"plats":1,"motivering":"En mening om varför den hamnar här, jämfört med grannarna"}],
@@ -554,7 +682,7 @@ async function jamfor() {
     const max = Math.max(1, imgLimits?.maxCount || 1);
     let images = [], how;
     if (items.length <= max) {
-      for (const x of items) images.push(await getBlob(x.p));
+      for (const x of items) images.push(await toBlob(await cropOf(x.p, 1400), .88));
       how = `Du får ${items.length} bilder i ordning: bild 1 är Kaka 1, bild 2 är Kaka 2, och så vidare.`;
     } else {
       const per = Math.ceil(items.length / max);
@@ -568,9 +696,7 @@ async function jamfor() {
       const n = num(o?.kaka); if (n == null || n < 1 || n > items.length || seen.has(n)) continue;
       seen.add(n); ord.push({id: items[n - 1].p.id, plats: num(o.plats), motivering: String(o.motivering || '')});
     }
-    if (ord.length < items.length) {
-      items.forEach((x, i) => { if (!seen.has(i + 1)) ord.push({id: x.p.id, plats: null, motivering: 'Saknades i jämförelsen, placerad efter poäng.'}); });
-    }
+    items.forEach((x, i) => { if (!seen.has(i + 1)) ord.push({id: x.p.id, plats: null, motivering: 'Saknades i jämförelsen, placerad efter poäng.'}); });
     ord.sort((a, b) => (a.plats ?? 999) - (b.plats ?? 999));
     const m = clone(meta);
     m.jamforelse = {tid: Date.now(), ordning: ord, sammanfattning: String(r?.sammanfattning || ''), jamna: String(r?.jamna || '')};
@@ -586,8 +712,7 @@ async function jamfor() {
 /* ---------- rendering ---------- */
 function route() {
   const h = location.hash.slice(1);
-  if (h.startsWith('kaka-') && P.has(h.slice(5))) return {v: 'K', id: h.slice(5)};
-  if (h.startsWith('kaka-') && mode === 'loading') return {v: 'K', id: h.slice(5)};
+  if (h.startsWith('kaka-') && (P.has(h.slice(5)) || mode === 'loading')) return {v: 'K', id: h.slice(5)};
   if (h === 'topplista') return {v: 'T'};
   return {v: 'D'};
 }
@@ -598,7 +723,7 @@ function renderAll() {
   $(r.v === 'T' ? '#navT' : '#navD').setAttribute('aria-current', 'page');
   $(r.v === 'T' ? '#navD' : '#navT').removeAttribute('aria-current');
   if (r.v === 'D') renderCards();
-  if (r.v === 'K') { const changed = cur !== r.id; cur = r.id; renderKaka(changed); } else cur = null;
+  if (r.v === 'K') { const changed = cur !== r.id; if (changed) { showFull = false; zoom = 1; } cur = r.id; renderKaka(changed); } else cur = null;
   if (r.v === 'T') renderTopp();
   renderNote();
 }
@@ -616,7 +741,6 @@ function renderNote() {
   if (mode !== 'loading' && !sample && sampleChecked) t += (t ? ' ' : '') + 'Claudes bildbedömning är inte tillgänglig här, men du kan mäta lagren och sätta poäng själv.';
   n.textContent = t; n.hidden = !t;
 }
-let sampleChecked = false;
 
 function renderCards() {
   const el = $('#cards');
@@ -627,8 +751,28 @@ function renderCards() {
     const st = tot != null ? 'Bedömd' : p.foto || p.thumb ? 'Fotograferad, ej bedömd' : 'Väntar på foto';
     return `<a class="card" href="#kaka-${esc(p.id)}">
       <div class="thumb">${p.thumb ? `<img alt="" src="${esc(p.thumb)}">` : CAKE_ICON}</div>
-      <div class="cbody"><div><h3>${esc(p.namn)}</h3><p>${st}</p></div>${tot != null ? `<div class="score">${fmt(tot)}<small> p</small></div>` : ''}</div></a>`;
+      <div class="cbody"><div><h3>${esc(p.namn)}</h3><p>${p.nummer ? 'Nr ' + esc(p.nummer) + ' · ' : ''}${st}</p></div>${tot != null ? `<div class="score">${fmt(tot)}<small> p</small></div>` : ''}</div></a>`;
   }).join('');
+}
+
+const viewRect = p => (showFull || !p.crop) ? FULL : p.crop;
+function toView(pt, p) {
+  const c = p.crop || FULL, v = viewRect(p);
+  return [((c.x + pt[0] * c.w) - v.x) / v.w * 100, ((c.y + pt[1] * c.h) - v.y) / v.h * 100];
+}
+function fromView(vx, vy, p) {
+  const c = p.crop || FULL, v = viewRect(p);
+  return [clamp((v.x + vx * v.w - c.x) / c.w, 0, 1), clamp((v.y + vy * v.h - c.y) / c.h, 0, 1)];
+}
+const lerp = (m, t) => [m.a[0] + t * (m.b[0] - m.a[0]), m.a[1] + t * (m.b[1] - m.a[1])];
+function layoutStage(p) {
+  const st = $('#stage'), img = $('#kImg'); if (!st || !img) return;
+  const W = img.naturalWidth || p.bild?.w || 4, H = img.naturalHeight || p.bild?.h || 3;
+  if (img.naturalWidth) nat = {w: W, h: H};
+  const v = viewRect(p);
+  st.style.width = zoom * 100 + '%';
+  st.style.aspectRatio = (v.w * W) + ' / ' + (v.h * H);
+  Object.assign(img.style, {width: 100 / v.w + '%', height: 100 / v.h + '%', left: -v.x / v.w * 100 + '%', top: -v.y / v.h * 100 + '%'});
 }
 
 function renderKaka(full) {
@@ -636,7 +780,7 @@ function renderKaka(full) {
   if (!p) { sec.innerHTML = mode === 'loading' ? '<p>Hämtar…</p>' : '<a class="back" href="#deltagare">← Alla deltagare</a><p>Deltagaren finns inte längre.</p>'; return; }
   const src = photoSrc(p);
   if (p.foto?.doc && !photoData.has(p.id)) loadPhotoData(p).then(() => { if (cur === p.id && photoData.has(p.id)) renderKaka(true); });
-  const key = p.id + '|' + src + '|' + (p.granser ? 1 : 0);
+  const key = [p.id, src, matningar(p).length, JSON.stringify(p.crop || ''), showFull, zoom].join('|');
   if (full || !$('#kLeft') || $('#kLeft').dataset.key !== key) {
     sec.innerHTML = `<a class="back" href="#deltagare">← Alla deltagare</a>
       <div class="khead"><h2>${esc(p.namn)}</h2>
@@ -646,17 +790,21 @@ function renderKaka(full) {
     const L = $('#kLeft'); L.dataset.key = key;
     const pick = (label, cls, cap) => `<label class="btn ${cls}">${label}<input type="file" accept="image/*" ${cap ? 'capture="environment"' : ''} hidden data-act="file"></label>`;
     if (src) {
-      L.innerHTML = `<div class="viewport" id="vp"><div class="stage" id="stage" style="width:${zoom * 100}%"><img id="kImg" alt="Snittyta på ${esc(p.namn)}s kaka" src="${esc(src)}"><div class="ovl" id="ovl"></div></div></div>
+      const n = matningar(p).length;
+      L.innerHTML = `<div class="viewport" id="vp"><div class="stage" id="stage"><img id="kImg" alt="Kakbitar från ${esc(p.namn)}" src="${esc(src)}"><div class="ovl" id="ovl"></div></div></div>
         <div class="tools">${pick('Ta nytt kort', '', true)}${pick('Välj bild', 'ghost', false)}
           <button class="small" data-act="zoom">${zoom === 1 ? 'Förstora' : zoom === 2 ? 'Förstora mer' : 'Normal storlek'}</button>
-          ${p.granser ? '' : '<button class="small" data-act="manual">Mät lagren själv</button>'}</div>
-        <p class="hint">${p.granser ? 'Gula linjer är lagergränserna, blå är kakans över- och underkant. Dra i de runda handtagen, eller markera ett handtag och använd piltangenterna, för att justera exakt. Förstora för högre precision.' : 'Fotografera snittytan rakt från sidan. Låt Claude mäta, eller placera gränserna själv.'}</p>`;
-      const img = $('#kImg'); img.onload = drawOvl; if (img.complete) drawOvl();
-      img.onerror = () => { if (p.thumb && img.src !== p.thumb) img.src = p.thumb; };
+          ${p.crop ? `<button class="small" data-act="full">${showFull ? 'Visa utsnittet' : 'Visa hela bilden'}</button>` : ''}
+          ${n < 6 ? '<button class="small" data-act="addm">Lägg till mätlinje</button>' : ''}</div>
+        <p class="hint">${n ? 'Varje mätlinje går tvärs över lagren på en bit. Blå punkter är de yttre kanterna, gula är gränserna mellan lagren. Dra i punkterna, eller markera en punkt och använd piltangenterna, för att mäta exakt. Förstora för högre precision.' : 'Låt Claude mäta, eller lägg till en mätlinje och dra den tvärs över lagren på en bit.'}</p>`;
+      const img = $('#kImg');
+      img.onload = () => { layoutStage(p.id === cur ? P.get(cur) : p); drawOvl(); };
+      img.onerror = () => { if (p.thumb && img.getAttribute('src') !== p.thumb) img.src = p.thumb; };
+      layoutStage(p);
     } else {
       L.innerHTML = `<div class="nophoto">${CAKE_ICON}
         <h3>Fotografera ${esc(p.namn)}s kaka</h3>
-        <ul class="tips"><li>Skär kakan rakt och torka kniven mellan snitten.</li><li>Fotografera snittytan rakt från sidan i kakans höjd.</li><li>Dagsljus, ingen blixt, ingen skugga över kakan.</li><li>Låt kakan fylla större delen av bilden och håll mobilen rak.</li></ul>
+        <ul class="tips"><li>Gå nära, fatet ska fylla större delen av bilden.</li><li>Fotografera bitarna snett från sidan så att lagren syns, inte rakt ovanifrån.</li><li>I kvällsljus: tänd taklampan eller använd blixten. Hellre blixt än en mörk, suddig bild.</li><li>Håll mobilen stilla, gärna med armbågarna mot bordet.</li><li>Lägg nummerlappen synligt bredvid fatet.</li></ul>
         <div class="tools">${pick('Ta kort', 'primary', true)}${pick('Välj bild', '', false)}</div></div>`;
     }
   }
@@ -667,51 +815,54 @@ function renderBusy() {
 }
 setInterval(() => { if (busy) renderBusy(); }, 1000);
 
+const lappNorm = s => String(s || '').replace(/\D/g, '');
 function renderRight() {
   const R = $('#kRight'); const p = P.get(cur); if (!R || !p) return;
-  const sc = poang(p), j = jamnhet(drag ? drag.g : p.granser), hasPhoto = !!(p.foto || p.thumb);
+  const ms = drag ? drag.ms : matningar(p);
+  const sc = poang(p, ms), j = jamnhet(ms), hasPhoto = !!(p.foto || p.thumb), k = p.kontroll;
   const isBusy = busy && busy.id === p.id;
   let h = '';
+  h += `<div class="inl" style="margin-top:0"><label for="nummer">Tävlingsnummer:</label><input type="text" id="nummer" inputmode="numeric" maxlength="12" value="${esc(p.nummer || '')}" data-act="nummer"></div>`;
+  if (k?.lapp && p.nummer && lappNorm(k.lapp) && lappNorm(k.lapp) !== lappNorm(p.nummer)) h += `<div class="box bad">Lappen på bilden ser ut att visa ${esc(k.lapp)}, men deltagaren har nummer ${esc(p.nummer)}. Kontrollera att rätt kaka är fotograferad.</div>`;
+
   // Step 1: quality
   h += `<div class="step"><h3><span class="n">1</span>Bildkvalitet</h3>`;
-  if (!hasPhoto) h += `<p class="hint">Ta ett kort först. Bilden kontrolleras direkt innan kakan bedöms.</p>`;
-  else if (p.kval) {
-    const lab = {ok: 'Bra bild', warn: 'Godtagbar bild', bad: 'Dålig bild, ta gärna om'}[p.kval.st];
-    h += `<div class="verdict ${p.kval.st}"><span><span class="dot ${p.kval.st}"></span>${lab}</span><span style="color:var(--mute);font-weight:600">${fmt(p.kval.betyg)} av 10</span></div>`;
-    h += p.kval.rows.map(r => `<div class="qrow"><span>${esc(r.n)}</span><span><span class="dot ${r.st}"></span>${esc(r.t)}</span><span style="color:var(--mute)">${esc(r.v)}</span></div>`).join('');
-    if (p.ai?.kvalitet) {
-      const k = p.ai.kvalitet;
-      h += `<div class="box ${k.godkand ? '' : 'bad'}"><strong>Claudes kontroll:</strong> ${k.godkand ? 'Bilden går att bedöma' : 'Bilden räcker inte för en säker bedömning'}${k.betyg != null ? ' (' + fmt(k.betyg) + ' av 10)' : ''}.
-        ${k.problem.length ? '<ul>' + k.problem.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}${k.rad ? `<div style="margin-top:4px">${esc(k.rad)}</div>` : ''}</div>`;
+  if (!hasPhoto) h += `<p class="hint">Ta ett kort först. Bilden kontrolleras innan kakan bedöms.</p>`;
+  else {
+    if (p.kval) {
+      const lab = {ok: 'Bra bild', warn: 'Godtagbar bild', bad: 'Svag bild'}[p.kval.st];
+      h += `<div class="verdict ${p.kval.st}"><span><span class="dot ${p.kval.st}"></span>Snabbkontroll: ${lab}</span><span style="color:var(--mute);font-weight:600">${fmt(p.kval.betyg)} av 10</span></div>`;
+      h += p.kval.rows.map(r => `<div class="qrow"><span>${esc(r.n)}</span><span><span class="dot ${r.st}"></span>${esc(r.t)}</span><span style="color:var(--mute)">${esc(r.v)}</span></div>`).join('');
     }
-  } else h += `<p class="hint">Ingen lokal kvalitetskontroll sparad för den här bilden.</p>`;
+    if (k) {
+      h += `<div class="box ${k.godkand ? '' : 'bad'}"><strong>Claudes kontroll:</strong> ${k.godkand ? 'Lagren går att bedöma' : 'Lagren går inte att mäta säkert'}${k.betyg != null ? ' (' + fmt(k.betyg) + ' av 10)' : ''}.${k.bitar != null ? ' Bitar med synliga lager: ' + esc(k.bitar) + '.' : ''}${k.lapp ? ' Nummerlapp: ' + esc(k.lapp) + '.' : ''}
+        ${k.problem.length ? '<ul>' + k.problem.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}${k.rad ? `<div style="margin-top:4px">${esc(k.rad)}</div>` : ''}</div>`;
+    } else if (p.kval && sample) h += `<p class="hint">Claude gör en egen kontroll av bilden i första steget av bedömningen.</p>`;
+    if (p.ai?.kvalitet && !p.ai.kvalitet.godkand) h += `<div class="box bad"><strong>Vid bedömningen:</strong> ${p.ai.kvalitet.problem.map(esc).join('; ') || 'lagren gick inte att mäta'}. ${esc(p.ai.kvalitet.rad)}</div>`;
+  }
   h += `</div>`;
 
   // Step 2: assessment
   h += `<div class="step"><h3><span class="n">2</span>Bedömning</h3>`;
   if (isBusy) {
     h += `<div class="progress"><span class="spin"></span><span id="busyT">${esc(busy.text)}</span>${busy.ctl ? '<button class="small" data-act="stop">Avbryt</button>' : ''}</div>
-      ${busy.kind === 'bedom' ? '<p class="hint">En noggrann granskning tar ofta 30–90 sekunder.</p>' : ''}`;
-  } else if (hasPhoto) {
-    const qBad = p.kval?.st === 'bad', aiRejected = p.ai && !p.ai.kvalitet.godkand;
-    if (sample) {
-      if (qBad && !p.ai) h += `<div class="box bad">Bildkvaliteten är låg, så bedömningen kan bli osäker. Ta helst ett nytt kort.</div><div class="toolbar"><button class="primary" data-act="bedom" data-force="1">Bedöm ändå</button></div>`;
-      else if (aiRejected) h += `<div class="toolbar"><button class="primary" data-act="bedom" data-force="1">Bedöm ändå</button></div>`;
-      else h += `<div class="toolbar"><button class="${p.ai ? '' : 'primary'}" data-act="bedom">${p.ai ? 'Bedöm igen' : 'Bedöm kakan med Claude'}</button></div>`;
-    }
+      ${busy.kind === 'bedom' ? '<p class="hint">Steg 1 tar några sekunder. Den noggranna bedömningen tar ofta 30–90 sekunder.</p>' : ''}`;
+  } else if (hasPhoto && sample) {
+    const rejected = (k && !k.godkand && !p.ai) || (p.ai && !p.ai.kvalitet.godkand);
+    h += `<div class="toolbar">${rejected ? '<button class="primary" data-act="bedom" data-force="1">Bedöm ändå</button>' : `<button class="${p.ai ? '' : 'primary'}" data-act="bedom">${p.ai ? 'Bedöm igen' : 'Bedöm kakan med Claude'}</button>`}</div>`;
   }
   if (sc.tot != null) h += `<div class="total"><b>${fmt(sc.tot)}</b><span>av 100 poäng${sc.avdrag ? ', varav 10 poängs strukturavdrag' : ''}</span></div>`;
   if (p.ai?.sammanfattning) h += `<p>${esc(p.ai.sammanfattning)}</p>`;
   if (p.ai?.struktur && strukturFel(p)) h += `<div class="box bad">Claude ser ${p.ai.struktur.antalLager ?? '?'} lager${p.ai.struktur.ordningKorrekt ? '' : ' i fel ordning'}. ${esc(p.ai.struktur.kommentar)} <div class="toolbar"><button class="small" data-act="strukturok">Strukturen är korrekt, ta bort avdraget</button></div></div>`;
   if (hasPhoto) {
-    h += KRIT.map(({k, n, d}) => {
-      const v = sc.s[k], src = sc.src[k], aiV = num(p.ai?.poang?.[k]);
-      const tag = src === 'manuell' ? 'justerad' : src === 'matt' ? 'uppmätt' : src === 'ai' ? 'Claude' : '';
-      const why = p.ai?.motivering?.[k];
+    h += KRIT.map(({k: kk, n, d}) => {
+      const v = sc.s[kk], src = sc.src[kk], aiV = num(p.ai?.poang?.[kk]), sk = num(p.ai?.saker?.[kk]);
+      const tag = src === 'manuell' ? 'justerad' : src === 'matt' ? 'uppmätt' : src === 'ai' ? (sk != null && sk < .5 ? 'Claude, osäker' : 'Claude') : '';
+      const why = p.ai?.motivering?.[kk];
       return `<div class="crit"><div class="ch"><strong>${n}</strong><span class="v">${v != null ? fmt(v) : '–'}<small> /10 ${tag}</small></span></div>
-        <p>${esc(why || d)}${k === 'jamnhet' && aiV != null && src === 'matt' ? ` Claudes ögonmått: ${fmt(aiV)}.` : ''}</p>
+        <p>${esc(why || d)}${kk === 'jamnhet' && aiV != null && src === 'matt' ? ` Claudes ögonmått: ${fmt(aiV)}.` : ''}</p>
         <div class="bar"><i style="width:${v != null ? v * 10 : 0}%"></i></div>
-        <div class="slider"><input type="range" min="0" max="10" step="0.5" value="${v ?? 5}" data-act="slide" data-k="${k}" aria-label="Justera ${n}"><span>${src === 'manuell' ? `<button class="small ghost" data-act="reset" data-k="${k}">Återställ</button>` : 'Justera'}</span></div></div>`;
+        <div class="slider"><input type="range" min="0" max="10" step="0.5" value="${v ?? 5}" data-act="slide" data-k="${kk}" aria-label="Justera ${n}"><span>${src === 'manuell' ? `<button class="small ghost" data-act="reset" data-k="${kk}">Återställ</button>` : 'Justera'}</span></div></div>`;
     }).join('');
     if (p.ai?.styrkor?.length) h += `<div class="box"><strong>Styrkor</strong><ul>${p.ai.styrkor.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     if (p.ai?.forbattringar?.length) h += `<div class="box"><strong>Att förbättra</strong><ul>${p.ai.forbattringar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -722,45 +873,50 @@ function renderRight() {
   h += `<div class="step"><h3><span class="n">3</span>Lagermätning</h3>`;
   if (j) {
     const hc = num(p.hojdCm);
-    h += `<p style="margin:0 0 6px">Variation mellan lagren: <strong>${fmt(j.cv * 100)} %</strong>, största avvikelse från idealet 20 %: <strong>${fmt(j.maxdev * 100)} procentenheter</strong>.${p.granserJusterade ? ' Gränserna är justerade för hand.' : p.ai?.matning?.saker != null ? ' Claudes säkerhet i mätningen: ' + Math.round(p.ai.matning.saker * 100) + ' %.' : ''}</p>
-      <div class="lbars">${j.andel.map((a, i) => `<div class="lb"><span><span class="sw" style="background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></span>Lager ${i + 1}</span><span class="t"><i style="width:${clamp(a / .4, 0, 1) * 100}%;background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></i></span><span style="text-align:right">${fmt(a * 100)} %</span></div>`).join('')}</div>
+    h += `<p style="margin:0 0 6px">Snitt av ${j.bitar.length} ${j.bitar.length === 1 ? 'bit' : 'bitar'}. Variation mellan lagren: <strong>${fmt(j.cv * 100)} %</strong>, ger <strong>${fmt(j.poang)}</strong> i jämnhet. Största avvikelse från idealet 20 %: <strong>${fmt(j.maxdev * 100)} procentenheter</strong>.${p.granserJusterade ? ' Mätningen är justerad för hand.' : ''}</p>
+      <div class="lbars">${j.andel.map((a, i) => `<div class="lb"><span><span class="sw" style="background:${LAYER[i % 2]}"></span>Lager ${i + 1}</span><span class="t"><i style="width:${clamp(a / .4, 0, 1) * 100}%;background:${LAYER[i % 2]}"></i></span><span style="text-align:right">${fmt(a * 100)} %</span></div>`).join('')}</div>
       <p class="hint" style="margin-top:0">Röda strecket markerar idealet, 20 % per lager.</p>
+      <div class="scroll"><table><thead><tr><th>Bit</th>${[1, 2, 3, 4, 5].map(i => `<th class="num">${i}</th>`).join('')}<th class="num">Var.</th><th></th></tr></thead><tbody>
+      ${ms.map((m, i) => { const b = bit(m); return b ? `<tr><td>${i + 1}${num(m.saker) != null && !p.granserJusterade ? ` <small style="color:var(--mute)">${Math.round(m.saker * 100)} %</small>` : ''}</td>${b.andel.map(a => `<td class="num">${fmt(a * 100, 0)}</td>`).join('')}<td class="num">${fmt(b.cv * 100, 0)} %</td><td><button class="small ghost" data-act="delm" data-m="${i}" aria-label="Ta bort mätning ${i + 1}">Ta bort</button></td></tr>` : ''; }).join('')}
+      </tbody></table></div>
       <div class="inl"><label for="hojd">Kakans höjd i cm (valfritt):</label><input type="number" id="hojd" inputmode="decimal" min="1" max="30" step="0.1" value="${hc ?? ''}" data-act="hojd"></div>
-      ${hc ? `<table><thead><tr><th>Lager</th><th class="num">Tjocklek</th><th class="num">Avvikelse</th></tr></thead><tbody>${j.andel.map((a, i) => `<tr><td><span class="sw" style="background:${i % 2 ? '#e9d29a' : '#6b3f24'}"></span>${i + 1}. ${i % 2 ? 'Smörblandning' : 'Sockerkaka'}</td><td class="num">${fmt(a * hc * 10)} mm</td><td class="num">${(a - .2) >= 0 ? '+' : '−'}${fmt(Math.abs(a - .2) * hc * 10)} mm</td></tr>`).join('')}</tbody></table>` : ''}`;
-  } else h += `<p class="hint">${hasPhoto ? 'Ingen mätning än. Låt Claude bedöma kakan eller tryck på "Mät lagren själv" under bilden.' : 'Mätningen görs på bilden.'}</p>`;
+      ${hc ? `<table><thead><tr><th>Lager</th><th class="num">Tjocklek</th><th class="num">Avvikelse</th></tr></thead><tbody>${j.andel.map((a, i) => `<tr><td><span class="sw" style="background:${LAYER[i % 2]}"></span>${i + 1}. ${i % 2 ? 'Smörblandning' : 'Sockerkaka'}</td><td class="num">${fmt(a * hc * 10)} mm</td><td class="num">${(a - .2) >= 0 ? '+' : '−'}${fmt(Math.abs(a - .2) * hc * 10)} mm</td></tr>`).join('')}</tbody></table>` : ''}`;
+  } else h += `<p class="hint">${hasPhoto ? 'Ingen mätning än. Låt Claude bedöma kakan, eller tryck på "Lägg till mätlinje" under bilden och dra linjen tvärs över lagren på en bit.' : 'Mätningen görs på bilden.'}</p>`;
   h += `</div>`;
   R.innerHTML = h;
 }
 
 function drawOvl() {
   const o = $('#ovl'); const p = P.get(cur); if (!o || !p) return;
-  const g = drag ? drag.g : p.granser;
-  if (!g) { o.innerHTML = ''; return; }
-  const x = (p.ai?.matning?.x ?? .5) * 100, j = jamnhet(g);
-  let h = `<div class="vline" style="left:${x}%"></div>`;
-  g.forEach((y, i) => { h += `<div class="bl ${i === 0 || i === 5 ? 'edge' : ''}" style="top:${y * 100}%"><span class="hd" tabindex="0" role="slider" aria-label="${i === 0 ? 'Överkant' : i === 5 ? 'Underkant' : 'Gräns ' + i + '/' + (i + 1)}" aria-valuenow="${Math.round(y * 1000)}" data-i="${i}"></span></div>`; });
-  if (j) for (let i = 0; i < 5; i++) h += `<span class="ll" style="top:${(g[i] + g[i + 1]) / 2 * 100}%">${i + 1}: ${fmt(j.andel[i] * 100)} %</span>`;
-  o.innerHTML = h;
+  const ms = drag ? drag.ms : matningar(p);
+  if (!ms.length) { o.innerHTML = ''; return; }
+  let svg = '', hd = '';
+  ms.forEach((m, k) => {
+    const A = toView(m.a, p), B = toView(m.b, p);
+    svg += `<line class="sh" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/>`;
+    hd += `<span class="mlab" style="left:${A[0]}%;top:${A[1]}%">${k + 1}</span>`;
+    hd += ['a', 'b'].map(e => { const V = e === 'a' ? A : B; return `<span class="hd edge" tabindex="0" role="button" aria-label="Mätning ${k + 1}, ${e === 'a' ? 'första' : 'andra'} ytterkanten" data-m="${k}" data-h="${e}" style="left:${V[0]}%;top:${V[1]}%"></span>`; }).join('');
+    m.t.forEach((t, i) => { const V = toView(lerp(m, t), p); hd += `<span class="hd" tabindex="0" role="button" aria-label="Mätning ${k + 1}, gräns ${i + 1}" data-m="${k}" data-h="${i}" style="left:${V[0]}%;top:${V[1]}%"></span>`; });
+  });
+  o.innerHTML = `<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>${hd}`;
 }
 
 function renderTopp() {
   const sec = $('#vT'); const rk = ranked();
   const isBusy = busy && busy.kind === 'jamfor';
+  if (!rk.length) { sec.innerHTML = `<div class="empty">Ingen kaka är bedömd än. Fotografera och bedöm kakorna under Deltagare, så växer topplistan fram här.</div>`; return; }
   let h = '';
-  if (!rk.length) {
-    sec.innerHTML = `<div class="empty">Ingen kaka är bedömd än. Fotografera och bedöm kakorna under Deltagare, så växer topplistan fram här.</div>`; return;
-  }
   const pod = [rk[1], rk[0], rk[2]];
   h += `<div class="podium">${pod.map((x, k) => { if (!x) return '<div></div>'; const pl = [2, 1, 3][k]; return `<a class="pod p${pl}" href="#kaka-${esc(x.p.id)}"><div class="ph">${x.p.thumb ? `<img alt="" src="${esc(x.p.thumb)}">` : CAKE_ICON}</div><h3>${esc(x.p.namn)}</h3><div class="pts">${fmt(x.tot)} poäng</div><div class="blk">${pl}</div></a>`; }).join('')}</div>`;
   const why = new Map((meta.jamforelse?.ordning || []).map(o => [o.id, o.motivering]));
   h += rk.map((x, i) => `<div class="rank"><span class="pl">${i + 1}</span><span class="mini">${x.p.thumb ? `<img alt="" src="${esc(x.p.thumb)}">` : ''}</span>
-    <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a><div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}${x.avdrag ? '<span class="bad">−10 struktur</span>' : ''}</div></div>
+    <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a>${x.p.nummer ? ` <small style="color:var(--mute)">nr ${esc(x.p.nummer)}</small>` : ''}<div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}${x.avdrag ? '<span class="bad">−10 struktur</span>' : ''}</div></div>
     <span class="score">${fmt(x.tot)}</span>
     <span class="mv"><button data-act="up" data-id="${esc(x.p.id)}" aria-label="Flytta upp" ${i === 0 ? 'disabled' : ''}>▲</button><button data-act="down" data-id="${esc(x.p.id)}" aria-label="Flytta ned" ${i === rk.length - 1 ? 'disabled' : ''}>▼</button></span>
     ${why.get(x.p.id) ? `<p class="why">${esc(why.get(x.p.id))}</p>` : ''}</div>`).join('');
   h += `<p class="hint">${Array.isArray(meta.ordning) && meta.ordning.length ? 'Ordningen är fastställd för hand eller från jämförelsen.' : 'Ordningen följer poängen.'} Använd pilarna för att flytta en kaka.</p>`;
   h += `<div class="cmp"><h3>Jämför alla kakor</h3>
-    <p>Claude ser alla bedömda kakor bredvid varandra, blint utan namn, och avgör placeringen där poängen ligger nära varandra.</p>`;
+    <p>Claude ser utsnitten av alla bedömda kakor bredvid varandra, blint utan namn, och avgör placeringen där poängen ligger nära varandra. Skillnader i ljus mellan fotona vägs bort.</p>`;
   if (isBusy) h += `<div class="progress"><span class="spin"></span><span id="busyT">${esc(busy.text)}</span><button class="small" data-act="stop">Avbryt</button></div>`;
   else h += `<div class="toolbar">${sample ? `<button class="primary" data-act="jamfor" ${rk.length < 2 ? 'disabled' : ''}>${meta.jamforelse ? 'Jämför igen' : 'Jämför med Claude'}</button>` : ''}
     ${meta.jamforelse ? '<button data-act="useCmp">Använd jämförelsens ordning</button>' : ''}
@@ -776,12 +932,12 @@ function renderTopp() {
 }
 
 /* ---------- dialogs ---------- */
-function ask(title, text, {input, okText = 'OK', danger} = {}) {
+function ask(title, text, {input, okText = 'OK'} = {}) {
   return new Promise(res => {
     const d = $('#dlg'), i = $('#dlgI'), y = $('#dlgYes');
     $('#dlgT').textContent = title; $('#dlgP').textContent = text || '';
     i.hidden = input == null; i.value = input ?? '';
-    y.textContent = okText; y.className = danger ? 'primary' : 'primary';
+    y.textContent = okText;
     d.hidden = false; (input != null ? i : y).focus();
     const done = v => { d.hidden = true; y.onclick = $('#dlgNo').onclick = null; d.onkeydown = null; res(v); };
     y.onclick = () => done(input != null ? i.value.trim() : true);
@@ -801,18 +957,21 @@ $('#addForm').addEventListener('submit', e => {
   saveP({id, namn: n, skapad: Date.now()});
   $('#addName').value = ''; $('#addName').focus();
 });
+function setMs(p, ms) { const q = clone(p); q.matningar = ms; q.granserJusterade = true; delete q.granser; return saveP(q); }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, p = cur ? P.get(cur) : null;
   if (act === 'bedom' && p) bedom(p.id, t.dataset.force === '1');
   else if (act === 'stop') busy?.ctl?.abort();
   else if (act === 'zoom') { zoom = zoom === 1 ? 2 : zoom === 2 ? 3 : 1; renderKaka(true); }
-  else if (act === 'manual' && p) { const q = clone(p); q.granser = [.15, .29, .43, .57, .71, .85]; q.granserJusterade = true; saveP(q); }
+  else if (act === 'full') { showFull = !showFull; renderKaka(true); }
+  else if (act === 'addm' && p) { const ms = clone(matningar(p)); const o = ms.length * .08; ms.push({a: [clamp(.35 + o, 0, 1), .25], b: [clamp(.35 + o, 0, 1), .75], t: [.2, .4, .6, .8]}); setMs(p, ms); }
+  else if (act === 'delm' && p) { const ms = clone(matningar(p)); ms.splice(+t.dataset.m, 1); setMs(p, ms); }
   else if (act === 'strukturok' && p) { const q = clone(p); q.strukturOk = true; saveP(q); }
   else if (act === 'reset' && p) { const q = clone(p); if (q.manuell) delete q.manuell[t.dataset.k]; saveP(q); }
   else if (act === 'rename' && p) { const n = await ask('Byt namn', '', {input: p.namn, okText: 'Spara'}); if (n) { const q = clone(P.get(p.id)); q.namn = n; saveP(q); } }
   else if (act === 'delete' && p) {
-    if (await ask('Ta bort ' + p.namn + '?', 'Deltagaren, bilden och bedömningen tas bort för gott.', {okText: 'Ta bort', danger: true})) {
+    if (await ask('Ta bort ' + p.namn + '?', 'Deltagaren, bilden och bedömningen tas bort för gott.', {okText: 'Ta bort'})) {
       const id = p.id; P.delete(id); location.hash = 'deltagare';
       await del('deltagare/' + id); if (p.foto?.doc) del('foton/' + id);
       if (p.foto?.asset && assets) assets.delete(p.foto.asset).catch(() => {});
@@ -836,36 +995,56 @@ document.addEventListener('change', e => {
   if (t.dataset.act === 'file') { takePhoto(p.id, t.files?.[0]); t.value = ''; }
   else if (t.dataset.act === 'slide') { const q = clone(p); q.manuell = q.manuell || {}; q.manuell[t.dataset.k] = +t.value; saveP(q); }
   else if (t.dataset.act === 'hojd') { const q = clone(p); const v = num(t.value); if (v != null && v > 0) q.hojdCm = v; else delete q.hojdCm; saveP(q); }
+  else if (t.dataset.act === 'nummer') { const q = clone(p); const v = t.value.trim(); if (v) q.nummer = v; else delete q.nummer; saveP(q); }
 });
+
+// Dragging a measurement point. Inner points slide along their line; ends move freely.
+function moveHandle(ms, m, hdl, pt, p) {
+  const L = ms[m]; if (!L) return;
+  if (hdl === 'a' || hdl === 'b') {
+    const other = hdl === 'a' ? L.b : L.a;
+    if (Math.hypot(pt[0] - other[0], pt[1] - other[1]) > .01) L[hdl] = pt;
+    return;
+  }
+  const i = +hdl, c = p.crop || FULL, sx = c.w * (nat.w || 4), sy = c.h * (nat.h || 3);
+  const dx = (L.b[0] - L.a[0]) * sx, dy = (L.b[1] - L.a[1]) * sy, len2 = dx * dx + dy * dy; if (!len2) return;
+  const t = ((pt[0] - L.a[0]) * sx * dx + (pt[1] - L.a[1]) * sy * dy) / len2;
+  L.t[i] = clamp(t, i > 0 ? L.t[i - 1] + .01 : .01, i < 3 ? L.t[i + 1] - .01 : .99);
+}
 document.addEventListener('pointerdown', e => {
-  const hd = e.target.closest('.hd'); const p = cur ? P.get(cur) : null; if (!hd || !p?.granser) return;
-  e.preventDefault(); drag = {i: +hd.dataset.i, g: [...p.granser], moved: false};
+  const hd = e.target.closest('.hd'); const p = cur ? P.get(cur) : null; if (!hd || !p) return;
+  e.preventDefault(); drag = {m: +hd.dataset.m, h: hd.dataset.h, ms: clone(matningar(p)), moved: false};
   try { hd.setPointerCapture(e.pointerId); } catch {}
 });
 document.addEventListener('pointermove', e => {
-  if (!drag) return; const st = $('#stage'); if (!st) return;
-  const r = st.getBoundingClientRect(), i = drag.i, g = drag.g;
-  const lo = i > 0 ? g[i - 1] + .004 : 0, hi = i < 5 ? g[i + 1] - .004 : 1;
-  g[i] = clamp((e.clientY - r.top) / r.height, lo, hi); drag.moved = true;
-  drawOvl(); renderRight();
+  if (!drag) return; const st = $('#stage'), p = P.get(cur); if (!st || !p) return;
+  const r = st.getBoundingClientRect();
+  moveHandle(drag.ms, drag.m, drag.h, fromView((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, p), p);
+  drag.moved = true; drawOvl(); renderRight();
 });
 const endDrag = () => {
   if (!drag) return; const d = drag; drag = null;
   const p = P.get(cur); if (!p || !d.moved) { drawOvl(); return; }
-  const q = clone(p); q.granser = d.g.map(v => Math.round(v * 10000) / 10000); q.granserJusterade = true; saveP(q);
+  setMs(p, d.ms.map(m => ({...m, a: m.a.map(r4), b: m.b.map(r4), t: m.t.map(r4)})));
 };
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
 document.addEventListener('keydown', e => {
-  const hd = e.target.closest?.('.hd'); if (!hd || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
-  const p = P.get(cur); if (!p?.granser) return;
+  const hd = e.target.closest?.('.hd'); if (!hd || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const p = P.get(cur); if (!p) return;
   e.preventDefault();
-  const i = +hd.dataset.i, g = [...p.granser], step = e.shiftKey ? .01 : .002;
-  const lo = i > 0 ? g[i - 1] + .004 : 0, hi = i < 5 ? g[i + 1] - .004 : 1;
-  g[i] = clamp(g[i] + (e.key === 'ArrowUp' ? -step : step), lo, hi);
-  const q = clone(p); q.granser = g; q.granserJusterade = true;
-  saveP(q).finally(() => {}); drawOvl();
-  const again = document.querySelector(`.hd[data-i="${i}"]`); again?.focus();
+  const ms = clone(matningar(p)), m = +hd.dataset.m, h = hd.dataset.h, L = ms[m]; if (!L) return;
+  const st = e.shiftKey ? 5 : 1;
+  if (h === 'a' || h === 'b') {
+    const d = .002 * st, pt = [...L[h]];
+    if (e.key === 'ArrowUp') pt[1] -= d; if (e.key === 'ArrowDown') pt[1] += d; if (e.key === 'ArrowLeft') pt[0] -= d; if (e.key === 'ArrowRight') pt[0] += d;
+    L[h] = pt.map(v => clamp(v, 0, 1));
+  } else {
+    const i = +h, d = (e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -.003 : .003) * st;
+    L.t[i] = clamp(L.t[i] + d, i > 0 ? L.t[i - 1] + .01 : .01, i < 3 ? L.t[i + 1] - .01 : .99);
+  }
+  setMs(p, ms); drawOvl();
+  document.querySelector(`.hd[data-m="${m}"][data-h="${h}"]`)?.focus();
 });
 addEventListener('hashchange', () => { renderAll(); scrollTo(0, 0); });
 
