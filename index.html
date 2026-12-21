@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mormorskakan</title>
-<meta name="claude:search" content="En tävlingsapp för en bakningstävling där alla bakar samma femlagerskaka. Man lägger till deltagare, fotograferar varje kakas snittyta, får en bildkvalitetskontroll och en noggrann bedömning av lagrens jämnhet, avgränsning, saftighet och smörkrämens kvalitet. Mörkbrun och smörgul design med foton av kakfat i levande ljus, poängkort och en topplista med pallplatser.">
+<meta name="claude:search" content="En tävlingsapp för en bakningstävling där alla bakar samma femlagerskaka. En sida förklarar hur bedömningen går till. Man lägger till deltagare, fotograferar varje kakas snittyta, får en bildkvalitetskontroll och en noggrann bedömning av lagrens jämnhet, avgränsning, saftighet och smörkrämens kvalitet. Mörkbrun och smörgul design med foton av kakfat i levande ljus, poängkort och en topplista med pallplatser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +65,30 @@ section[hidden]{display:none}
 .cbody p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .score{font:800 28px/1 Rubik,sans-serif;color:var(--acc);white-space:nowrap}
 .score small{font-size:13px;color:var(--mute);font-weight:500}
+.guide{margin-top:36px}
+#vD:not([hidden]){display:flex;flex-direction:column}#vD.fore .guide{order:-1;margin:0 0 32px}
+.guide h2{font-size:clamp(30px,4.5vw,44px);line-height:1.05}
+.guide .gl{max-width:62ch;margin:10px 0 22px;font-size:17px}
+.ggrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+.gbox{background:var(--panel);border-radius:18px;padding:18px 20px}
+.gbox h3{font-size:21px;margin-bottom:12px}
+.krow{padding:10px 0;border-top:1px solid var(--line)}.krow:first-of-type{border-top:0;padding-top:0}
+.khead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;font-weight:800}
+.khead b{font:800 22px Rubik,sans-serif;color:var(--acc);text-align:right}
+.kbar{height:8px;border-radius:99px;background:var(--line);margin:6px 0 8px;overflow:hidden}.kbar i{display:block;height:100%;background:var(--choc2)}
+.krow p{margin:0;font-size:15px}.krow p+p{color:var(--mute)}
+.avd{margin:12px 0 0;font-weight:800;color:var(--bad)}
+.stacks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 12px}
+.stk{text-align:center}.stk .s{display:flex;flex-direction:column;height:96px;border-radius:6px;overflow:hidden;box-shadow:0 2px 0 rgb(0 0 0/.15)}
+.stk .s i:nth-child(odd){background:#6b3f24}.stk .s i:nth-child(even){background:#f4e2b0}
+.stk b{display:block;font:800 24px Rubik,sans-serif;margin-top:6px}.stk span{font-size:13px;color:var(--mute)}
+.steps{margin:0;padding:0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:7px 0;font-size:15px}
+.steps li::before{content:counter(st);width:30px;height:30px;border-radius:50%;background:var(--choc);color:var(--butter);display:grid;place-items:center;font:800 15px Rubik,sans-serif}
+.steps strong{display:block;font-size:16px}
+.fair{margin:0;padding-left:1.1em;font-size:15px}.fair li{margin:4px 0}
+.gside{display:grid;gap:18px;align-content:start}
+@media(max-width:820px){.ggrid{grid-template-columns:1fr}}
 .empty{padding:40px 20px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:18px}
 
 /* Cake detail */
@@ -226,6 +250,56 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="primary" type="submit">Lägg till deltagare</button>
     </form>
     <div id="cards" class="cards"></div>
+    <section class="guide" aria-labelledby="gH">
+      <h2 id="gH">Så går bedömningen till</h2>
+      <p class="gl">Alla har bakat samma recept: tre bruna lager sockerkaka och två ljusa lager smör och socker. Kakorna bedöms bit för bit från foton, på fem kriterier. Kakans poäng är snittet av bitarna, högst 100.</p>
+      <div class="ggrid">
+        <div class="gside"><div class="gbox">
+          <h3>Det här bedöms</h3>
+          <div class="krow"><div class="khead"><span>Lika tjocka lager</span><b>35 %</b></div><div class="kbar"><i style="width:100%"></i></div><p>Alla fem lager lika tjocka, raka och parallella. Räknas ut från mätningar av lagren.</p><p>Drar ned: tunna ljusa lager, lager som böljar eller smalnar av, bottnar som är olika tjocka.</p></div>
+          <div class="krow"><div class="khead"><span>Tydlig avgränsning</span><b>25 %</b></div><div class="kbar"><i style="width:71%"></i></div><p>Skarpa, raka gränser mellan brunt och ljust.</p><p>Drar ned: lager som flyter ihop, smet som strimmats in i bottnarna, ljusa lager som knappt syns.</p></div>
+          <div class="krow"><div class="khead"><span>Saftig sockerkaka</span><b>20 %</b></div><div class="kbar"><i style="width:57%"></i></div><p>Fin, tät porighet och mjuka kanter.</p><p>Drar ned: stora lufthål, torr och smulig snittyta, bitar som spricker, kompakta bottnar som inte jäst.</p></div>
+          <div class="krow"><div class="khead"><span>Slät smörblandning</span><b>10 %</b></div><div class="kbar"><i style="width:29%"></i></div><p>Slät, fast och sammanhängande.</p><p>Drar ned: synliga sockerkorn, grynig eller strimmig yta, blandning som väller ut.</p></div>
+          <div class="krow"><div class="khead"><span>Ren färg på smörblandningen</span><b>10 %</b></div><div class="kbar"><i style="width:29%"></i></div><p>Nästan snövit. Krämvit är bra.</p><p>Drar ned: gulaktig eller grå ton, fläckar, bruna prickar och smulor.</p></div>
+          <p class="avd">Fel antal lager eller fel ordning ger 10 poängs avdrag.</p>
+        </div>
+        <div class="gbox">
+            <h3>Rättvist för alla</h3>
+            <ul class="fair">
+              <li>Kakan bedöms, inte fotot. En mörk eller suddig bild sänker säkerheten, inte poängen.</li>
+              <li>Varmt kvällsljus räknas inte som missfärgning: färgen jämförs med något vitt i bilden.</li>
+              <li>Bildtexter, kommentarer och personer i bilden påverkar inte bedömningen.</li>
+              <li>Nummerlappen kontrolleras mot deltagarens nummer.</li>
+            </ul>
+        </div></div>
+        <div class="gside">
+          <div class="gbox">
+            <h3>Så räknas jämnheten</h3>
+            <div class="stacks" aria-hidden="true">
+              <div class="stk"><div class="s"><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i></div><b>10</b><span>lika tjocka</span></div>
+              <div class="stk"><div class="s"><i style="flex:3"></i><i style="flex:2"></i><i style="flex:3"></i><i style="flex:2"></i><i style="flex:3"></i></div><b>8</b><span>två tredjedelar</span></div>
+              <div class="stk"><div class="s"><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i></div><b>7</b><span>hälften</span></div>
+              <div class="stk"><div class="s"><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i></div><b>6</b><span>en fjärdedel</span></div>
+            </div>
+            <p style="margin:0;font-size:15px">Poäng för raka lager, efter hur tjocka de ljusa lagren är jämfört med de bruna. Lagren mäts med linjer på flera ställen längs biten. Poängen väger ihop balansen mellan lagren med hur lika de bruna och de ljusa lagren är och om tjockleken håller längs biten. Böljande lager drar ned 1–3 poäng.</p>
+          </div>
+          <div class="gbox">
+            <h3>Steg för steg</h3>
+            <ol class="steps">
+              <li><span><strong>Fotografera</strong>En bit i taget, nära och med snittytan mot kameran. Flera bitar per kaka ger ett säkrare resultat.</span></li>
+              <li><span><strong>Bildkontroll</strong>Appen kontrollerar skärpa, ljus och färgstick, och Claude att lagren går att mäta. Annars kommer ett råd om en ny bild.</span></li>
+              <li><span><strong>Bedömning</strong>Claude hittar biten, mäter lagren och sätter poäng med motivering. Domarna kan justera mätpunkter och poäng för hand.</span></li>
+              <li><span><strong>Jämförelse</strong>När alla kakor är bedömda jämför Claude dem blint, utan namn, och avgör där poängen ligger nära.</span></li>
+              <li><span><strong>Topplista</strong>Topplistan visar placeringarna och ger ett underlag till prisutdelningen.</span></li>
+            </ol>
+          </div>
+          <div class="gbox">
+            <h3>Tips för bra bilder</h3>
+            <div id="gTips"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </section>
 
   <section id="vK" hidden></section>
@@ -792,6 +866,8 @@ function renderNote() {
 
 function renderCards() {
   const el = $('#cards');
+  $('#vD').classList.toggle('fore', ![...P.values()].some(p => poang(p).tot != null));
+  const gt = $('#gTips'); if (gt && !gt.innerHTML) gt.innerHTML = TIPS;
   const list = [...P.values()].sort((a, b) => (a.skapad || 0) - (b.skapad || 0));
   if (!list.length) { el.innerHTML = mode === 'loading' ? '' : '<div class="empty">Inga deltagare än. Lägg till alla som bakat ovan, sedan fotograferar du en bit av varje kaka.</div>'; return; }
   el.innerHTML = list.map(p => {
