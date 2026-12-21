@@ -167,6 +167,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .why{grid-column:3/-1;font-size:14px;color:var(--mute);margin:0}
 @media(max-width:560px){.rank{grid-template-columns:2em 48px minmax(0,1fr) auto}.rank .mv{grid-column:4;grid-row:2;flex-direction:row}.why{grid-column:1/-1}.rank .mini{width:48px;height:48px}}
 .cmp{background:var(--panel);border-radius:18px;padding:18px;margin-top:28px}
+.pres{margin:0 0 30px}
+.pres h2{font-size:26px;margin-bottom:4px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.pc{background:var(--bg);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pc.p1{border-color:var(--acc)}
+.pc .ptop{display:flex;align-items:center;gap:12px}
+.pc .nr{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--choc);color:var(--butter);font:800 22px Rubik,sans-serif}
+.pc.p1 .nr{background:var(--acc);color:var(--acc-ink)}
+.pc h3{font-size:19px}
+.pc .pts{color:var(--mute);font-size:14px}
+.pc p{margin:0;font-size:15px}
+.pc .lbl{font-weight:800}
+.pc .say{background:var(--panel);border-radius:12px;padding:10px 12px;font-size:16px}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
 .cmp h3{font-size:22px;margin-bottom:8px}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 
@@ -950,6 +964,109 @@ function drawOvl() {
   o.innerHTML = `<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>${hd}`;
 }
 
+/* ---------- presentation support for the top three ---------- */
+const STARK = {jamnhet: 'jämna lager', avgransning: 'skarpa gränser', saftighet: 'saftiga bottnar', textur: 'slät smörblandning', farg: 'ren, vit smörblandning'};
+const BATTRE = {jamnhet: 'jämnare lager', avgransning: 'skarpare gränser', saftighet: 'saftigare bottnar', textur: 'slätare smörblandning', farg: 'vitare smörblandning'};
+const PLATS = ['ettan', 'tvåan', 'trean', 'fyran'];
+function ratioText(p) {
+  const j = jamnhet(bitar(p).flatMap(b => b.matningar || [])); if (!j) return '';
+  const a = j.andel, r = ((a[1] + a[3]) / 2) / ((a[0] + a[2] + a[4]) / 3);
+  if (r > 1.15) return 'De ljusa lagren är tjockare än de bruna.';
+  if (r >= .88) return 'De ljusa lagren är nästan lika tjocka som de bruna.';
+  const f = [[.2, 'en femtedel'], [.25, 'en fjärdedel'], [1 / 3, 'en tredjedel'], [.5, 'hälften'], [2 / 3, 'två tredjedelar'], [.75, 'tre fjärdedelar']];
+  const n = f.reduce((b, x) => Math.abs(x[0] - r) < Math.abs(b[0] - r) ? x : b);
+  return `De ljusa lagren är ungefär ${n[1]} så tjocka som de bruna.`;
+}
+function underlag(rk) {
+  const why = new Map((meta.jamforelse?.ordning || []).map(o => [o.id, o.motivering]));
+  return rk.slice(0, 3).map((x, i) => {
+    const nx = rk[i + 1], best = basta(x.p);
+    const styrkor = KRIT.map(({k}) => ({k, v: x.s[k]})).filter(o => o.v != null && o.v >= 6).sort((a, b) => b.v - a.v).slice(0, 2);
+    let mot = null;
+    if (nx) {
+      const d = KRIT.map(({k, w}) => ({k, p: w * (x.s[k] - nx.s[k]) * 10})).sort((a, b) => b.p - a.p);
+      mot = {namn: nx.p.namn, plats: i + 2, diff: x.tot - nx.tot, plus: d.filter(o => o.p >= .3).slice(0, 2), minus: d.filter(o => o.p <= -.3).slice(-1), avdrag: nx.avdrag && !x.avdrag};
+    }
+    return {x, plats: i + 1, styrkor, mot, ratio: ratioText(x.p), cmp: why.get(x.p.id) || '', not: best?.ai?.sammanfattning || ''};
+  });
+}
+function underlagText(u) {
+  const t = [];
+  if (u.styrkor.length) t.push('Styrkor: ' + u.styrkor.map(o => `${STARK[o.k]} (${fmt(o.v)})`).join(' och ') + '.');
+  if (u.ratio) t.push(u.ratio);
+  const m = u.mot;
+  if (m) {
+    const vs = PLATS[m.plats - 1] || 'nästa kaka';
+    if (m.diff < 0) t.push(`Placerad före ${vs} trots ${fmt(-m.diff)} poäng lägre, efter domarnas eller jämförelsens beslut.`);
+    else {
+      let s = m.diff < .5 ? `Mycket jämnt mot ${vs}, bara ${fmt(m.diff)} poäng skilde` : `Före ${vs} med ${fmt(m.diff)} poäng`;
+      if (m.plus.length) s += ', främst tack vare ' + m.plus.map(o => `${BATTRE[o.k]} (+${fmt(o.p)} p)`).join(' och ');
+      if (m.avdrag) s += (m.plus.length ? ', och ' : ', ') + `${vs} fick avdrag för fel lagerstruktur`;
+      t.push(s + '.');
+      if (m.minus.length) t.push(`${vs[0].toUpperCase() + vs.slice(1)} hade ${BATTRE[m.minus[0].k]} (${fmt(m.minus[0].p)} p), men det räckte inte.`);
+    }
+  } else t.push('Ensam bedömd kaka hittills.');
+  if (u.cmp) t.push('Jämförelsen: ' + u.cmp);
+  return t;
+}
+const presSig = rk => rk.slice(0, 4).map(x => x.p.id + ':' + fmt(x.tot)).join('|');
+function promptPres(us) {
+  const rows = us.map(u => `Plats ${u.plats}: totalpoäng ${fmt(u.x.tot)}; ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(u.x.s[k])).join(', ')}. ${underlagText(u).join(' ')}${u.not ? ' Domaranteckning: ' + u.not : ''}`).join('\n');
+  return `Du hjälper den som ska presentera resultatet i släkttävlingen "Mormorskakan" inför släkten. Alla har bakat samma kaka i fem lager: tre bruna i sockerkaka och två ljusa i smör och socker. Bedömningen: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %.
+
+Underlag för topp tre, där "ettan", "tvåan" och "trean" syftar på placeringarna:
+${rows}
+
+UPPGIFT: Skriv en kort text per placering som presentatören kan läsa högt, 3–4 meningar. Börja med vad som gjorde kakan bra, förklara sedan konkret vad som skilde den från kakan under och, för tvåan och trean, vad som saknades mot kakan över. Använd bara det som står i underlaget, hitta inte på detaljer. Var varm och lite högtidlig men saklig, utan överdrifter. Nämn inga namn, skriv "kakan" eller "vår trea". Använd kommatecken i stället för tankstreck. Skriv också en inledning på 1–2 meningar om vad som avgjorde i år.
+
+Svara endast med JSON enligt exemplet:
+{"inledning":"…","platser":[{"plats":3,"text":"…"},{"plats":2,"text":"…"},{"plats":1,"text":"…"}]}
+All text på svenska.`;
+}
+async function presentera() {
+  const rk = ranked(); if (!sample || busy || !rk.length) return;
+  const us = underlag(rk), ctl = new AbortController();
+  busy = {id: null, kind: 'pres', start: Date.now(), ctl, text: 'Claude skriver presentationstexten…'}; renderTopp();
+  try {
+    const r = await sample.json(promptPres(us), {signal: ctl.signal, cache: false});
+    const pl = Array.isArray(r?.platser) ? r.platser : [];
+    const m = clone(meta);
+    m.presentation = {tid: Date.now(), sig: presSig(rk), inledning: String(r?.inledning || ''),
+      texter: Object.fromEntries(us.map(u => [u.x.p.id, String(pl.find(o => num(o?.plats) === u.plats)?.text || '')]))};
+    busy = null; await saveMeta(m); toast('Presentationstexten är klar.');
+  } catch (e) {
+    busy = null;
+    if (e?.code !== 'cancelled') toast(ERR[e?.code] || 'Det gick inte att skriva texten. Försök igen.');
+  }
+  renderTopp();
+}
+function presHTML(rk) {
+  const us = underlag(rk), pr = meta.presentation, fresh = pr && pr.sig === presSig(rk), isBusy = busy && busy.kind === 'pres';
+  let h = `<section class="pres" aria-labelledby="presH"><h2 id="presH">Inför prisutdelningen</h2>
+    <p class="hint" style="margin:0">Underlag för den som presenterar: vad som gjorde att ordningen blev som den blev. Läs gärna trean först och ettan sist.</p>`;
+  if (fresh && pr.inledning) h += `<p class="say" style="margin-top:12px;background:var(--panel);border-radius:12px;padding:10px 12px">${esc(pr.inledning)}</p>`;
+  h += `<div class="pgrid">${[...us].reverse().map(u => {
+    const say = fresh ? pr.texter?.[u.x.p.id] : '';
+    return `<article class="pc p${u.plats}"><div class="ptop"><span class="nr">${u.plats}</span><div><h3>${esc(u.x.p.namn)}</h3><div class="pts">${u.x.p.nummer ? 'Nr ' + esc(u.x.p.nummer) + ' · ' : ''}${fmt(u.x.tot)} poäng</div></div></div>
+      ${say ? `<p class="say">${esc(say)}</p>` : ''}
+      ${underlagText(u).map(t => `<p>${esc(t)}</p>`).join('')}</article>`;
+  }).join('')}</div>`;
+  if (isBusy) h += `<div class="progress" style="margin-top:14px"><span class="spin"></span><span id="busyT">${esc(busy.text)}</span><button class="small" data-act="stop">Avbryt</button></div>`;
+  else h += `<div class="toolbar">${sample ? `<button class="primary" data-act="pres">${pr ? 'Skriv presentationstexten igen' : 'Skriv presentationstext med Claude'}</button>` : ''}<button data-act="copyPres">Kopiera underlaget</button></div>`;
+  if (pr && !fresh) h += `<p class="hint">Topplistan har ändrats sedan presentationstexten skrevs, så den visas inte. Skriv den igen.</p>`;
+  return h + `</section>`;
+}
+function presPlain(rk) {
+  const pr = meta.presentation, fresh = pr && pr.sig === presSig(rk);
+  const out = [fresh && pr.inledning ? pr.inledning + '\n' : ''];
+  for (const u of [...underlag(rk)].reverse()) {
+    out.push(`Plats ${u.plats}: ${u.x.p.namn}${u.x.p.nummer ? ' (nr ' + u.x.p.nummer + ')' : ''}, ${fmt(u.x.tot)} poäng`);
+    if (fresh && pr.texter?.[u.x.p.id]) out.push(pr.texter[u.x.p.id]);
+    out.push(...underlagText(u), '');
+  }
+  return out.join('\n').trim();
+}
+
 function renderTopp() {
   const sec = $('#vT'); const rk = ranked();
   const isBusy = busy && busy.kind === 'jamfor';
@@ -957,6 +1074,7 @@ function renderTopp() {
   let h = '';
   const pod = [rk[1], rk[0], rk[2]];
   h += `<div class="podium">${pod.map((x, k) => { if (!x) return '<div></div>'; const pl = [2, 1, 3][k], th = cover(x.p); return `<a class="pod p${pl}" href="#kaka-${esc(x.p.id)}"><div class="ph">${th ? `<img alt="" src="${esc(th)}">` : CAKE_ICON}</div><h3>${esc(x.p.namn)}</h3><div class="pts">${fmt(x.tot)} poäng</div><div class="blk">${pl}</div></a>`; }).join('')}</div>`;
+  h += presHTML(rk);
   const why = new Map((meta.jamforelse?.ordning || []).map(o => [o.id, o.motivering]));
   h += rk.map((x, i) => { const th = cover(x.p); return `<div class="rank"><span class="pl">${i + 1}</span><span class="mini">${th ? `<img alt="" src="${esc(th)}">` : ''}</span>
     <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a>${x.p.nummer ? ` <small style="color:var(--mute)">nr ${esc(x.p.nummer)}</small>` : ''} <small style="color:var(--mute)">${x.n} ${x.n === 1 ? 'bit' : 'bitar'}</small><div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}${x.avdrag ? '<span class="bad">−10 struktur</span>' : ''}</div></div>
@@ -1037,6 +1155,8 @@ document.addEventListener('click', async e => {
     }
   }
   else if (act === 'jamfor') jamfor();
+  else if (act === 'pres') presentera();
+  else if (act === 'copyPres') { const t = presPlain(ranked()); try { await navigator.clipboard.writeText(t); toast('Underlaget är kopierat.'); } catch { toast('Kunde inte kopiera, markera texten och kopiera för hand.'); } }
   else if (act === 'useCmp' && meta.jamforelse) { const m = clone(meta); m.ordning = meta.jamforelse.ordning.map(o => o.id).filter(id => P.has(id)); saveMeta(m); }
   else if (act === 'byScore') { const m = clone(meta); delete m.ordning; saveMeta(m); }
   else if (act === 'up' || act === 'down') {
