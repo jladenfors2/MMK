@@ -543,7 +543,7 @@ Ofta ligger två bitar staplade på varandra, så att tio lager syns i en hög. 
 
 En bild kan också visa ett helt fat med många små bitar av samma kaka, fotograferat uppifrån. Då syns snittytan på varje bit, och att alla bitar ser likadana ut är ett tecken på en jämn kaka.`;
 
-function promptKontroll() {
+function promptKontroll(nr) {
   return `Du hjälper domaren i släkttävlingen "Mormorskakan".
 
 ${RECEPT}
@@ -551,18 +551,18 @@ ${RECEPT}
 UPPGIFT: Gör en snabb, grov kontroll av bildkvaliteten innan den riktiga bedömningen av biten. Bedöm:
 1. Syns snittytan på biten så tydligt att alla fem lager och gränserna mellan dem går att mäta?
 2. Skärpa (fokus, rörelseoskärpa), ljus (för mörkt, brus) och färgstick.
-3. Hur stor del av bilden biten upptar. Syns flera bitar, välj den som syns tydligast och närmast mitten, och sätt flerBitar=true. Ligger bitar staplade på varandra, välj den bit vars snittyta syns rakast och tydligast och lägg rutan runt bara den bitens fem lager. Visar bilden ett fat med många bitar av samma kaka, lägg rutan runt en grupp om 3–5 bitar som ligger åt samma håll, nära varandra och syns tydligast, och sätt fat=true. Består bilden av flera foton bredvid varandra kan de visa olika kakor: välj det foto där en snittyta syns tydligast, lägg rutan inom det fotot och sätt flerFoton=true.
+3. Hur stor del av bilden biten upptar. Syns flera bitar, välj den som syns tydligast och närmast mitten, och sätt flerBitar=true. Ligger bitar staplade på varandra, välj den bit vars snittyta syns rakast och tydligast och lägg rutan runt bara den bitens fem lager. Visar bilden ett fat med många bitar av samma kaka, lägg rutan runt en grupp om 3–5 bitar som ligger åt samma håll, nära varandra och syns tydligast, och sätt fat=true. ${nr ? `Kakan som ska bedömas har tävlingsnummer ${nr}. Visar bilden flera fat eller kakor, välj fatet vars lapp visar ${nr}, kom ihåg att en lapp kan stå upp och ned, och sätt flerKakor=true.` : 'Visar bilden flera fat med olika kakor, välj fatet närmast mitten och sätt flerKakor=true.'} Ange då lappen för just det valda fatet. Består bilden av flera foton bredvid varandra kan de visa olika kakor: välj det foto där en snittyta syns tydligast, lägg rutan inom det fotot och sätt flerFoton=true.
 Underkänn (godkand=false) bara om lagren inte går att urskilja och mäta. En mörk eller varm bild där lagren ändå syns ska godkännas, med problemen angivna. Ge betyg 0–10 för hur bra bilden är för just den här bedömningen.
 
 Ange "ruta": en rektangel som omsluter hela den valda biten (eller den del av en stor bit där snittytan syns), så tätt som möjligt och utan bildtext, som andelar av bildens bredd och höjd (x, y = övre vänstra hörnet; alla värden 0–1). Läs av tävlingsnumret om det finns en lapp ("" annars). Ett streck under en siffra markerar nederkanten: syns strecket ovanför siffran är lappen upp och ned, så att en 9 ser ut som en 6. Kan du inte avgöra det, ange båda, till exempel "6 eller 9". Nämn något i bilden som borde vara vitt eller neutralt (papper, duk, fat) som referens för färgen.
 
 Svara endast med JSON enligt exemplet:
-{"godkand":true,"betyg":6,"problem":["Varmt färgstick","Lätt rörelseoskärpa"],"rad":"Ett konkret råd till fotografen","ruta":{"x":0.22,"y":0.31,"w":0.48,"h":0.29},"lapp":"3","flerBitar":false,"flerFoton":false,"fat":false,"fargstick":"varmt","vitReferens":"pappret under biten"}
+{"godkand":true,"betyg":6,"problem":["Varmt färgstick","Lätt rörelseoskärpa"],"rad":"Ett konkret råd till fotografen","ruta":{"x":0.22,"y":0.31,"w":0.48,"h":0.29},"lapp":"3","flerBitar":false,"flerFoton":false,"fat":false,"flerKakor":false,"fargstick":"varmt","vitReferens":"pappret under biten"}
 "fargstick" är "neutralt", "varmt" eller "kallt". All text på svenska.`;
 }
 
 function promptBedom(k, force, nImg) {
-  const ljus = k ? `Förkontrollen av hela bilden: bildbetyg ${fmt(k.betyg)} av 10${k.problem.length ? ', problem: ' + k.problem.join('; ') : ''}. Färgstick: ${k.fargstick || 'okänt'}${k.vitReferens ? ', vitreferens: ' + k.vitReferens : ''}.${k.fat ? ' Bilden visar ett fat med många bitar av samma kaka, och bild 1 visar en grupp av dem.' : k.flerBitar ? ' Flera bitar syns i bilden; bedöm bara den i mitten av bild 1.' : ''}${k.flerFoton ? ' Originalbilden består av flera foton som kan visa olika kakor; bedöm bara det som syns i bild 1.' : ''}` : '';
+  const ljus = k ? `Förkontrollen av hela bilden: bildbetyg ${fmt(k.betyg)} av 10${k.problem.length ? ', problem: ' + k.problem.join('; ') : ''}. Färgstick: ${k.fargstick || 'okänt'}${k.vitReferens ? ', vitreferens: ' + k.vitReferens : ''}.${k.fat ? ' Bilden visar ett fat med många bitar av samma kaka, och bild 1 visar en grupp av dem.' : k.flerBitar ? ' Flera bitar syns i bilden; bedöm bara den i mitten av bild 1.' : ''}${k.flerFoton ? ' Originalbilden består av flera foton som kan visa olika kakor; bedöm bara det som syns i bild 1.' : ''}${k.flerKakor ? ' Originalbilden visar flera kakor på olika fat; bedöm bara kakan i bild 1, men använd gärna de andra faten som jämförelse för ljus och färg.' : ''}` : '';
   const farg = k && k.fargstick && k.fargstick !== 'neutralt'
     ? `Bilden har ${k.fargstick}t färgstick. Bedöm smörblandningens färg relativt ${k.vitReferens || 'det som borde vara vitt i bilden'}: har den samma ton som referensen är det ljuset och inte en missfärgning. Dra bara ned för gråhet, bruna inslag, smulor av sockerkaka i det ljusa lagret, fläckar, oljighet eller färgskillnader inom lagret.`
     : 'Bedöm smörblandningens färg mot det som borde vara vitt i bilden, om något sådant syns.';
@@ -576,7 +576,7 @@ ${ljus}
 
 KRITERIER, för den här biten:
 1. jamnhet: två delar som väger lika. Balans: alla fem lager ska vara lika tjocka, 20 % var. Nästan alla kakor, även de bästa, har ljusa lager som är tunnare än de bruna, ofta en femtedel till en tredjedel så tjocka. Det omvända finns också: tjocka ljusa lager och tunna, platta bottnar. Likformighet: de tre bruna lagren lika tjocka som varandra, de två ljusa lika tjocka som varandra, och varje lager lika tjockt längs hela biten, utan att bölja eller smalna av. Toppkakor känns igen på raka, parallella lager med jämn tjocklek. Tunna ljusa lager drar bara ned jamnhet, aldrig de andra kriterierna.
-2. avgransning: skarpa, raka och tydliga gränser. Dra ned för vågiga gränser, lager som flyter ihop, ljust lager som saknas eller är avbrutet på delar av biten, smet som runnit in i grannlagret eller ut över snittytan, lager som går ihop vid kanten, och smörblandning som strimmats in i sockerkakan så att den ser marmorerad ut. Ett tunt ljust lager med skarpa kanter är tydligt avgränsat.
+2. avgransning: skarpa, raka och tydliga gränser. Dra ned för vågiga gränser, lager som flyter ihop, ljust lager som saknas eller är avbrutet på delar av biten, smet som runnit in i grannlagret eller ut över snittytan, lager som går ihop vid kanten, smörblandning som strimmats in i sockerkakan så att den ser marmorerad ut, och ljusa lager som knappt syns alls. Syns de ljusa lagren knappt på en kaka medan andra kakor i samma ljus har tydliga ränder, ligger felet i kakan: ge mycket låg avgransning och jamnhet. Ett tunt ljust lager med skarpa kanter är tydligt avgränsat.
 3. saftighet: bottnarnas kvalitet. Bäst är en jämn, fin och tät porighet utan hål, mjuka kanter och svag glans. Dra ned för stora lufthål eller grov, luftig struktur, smuliga eller spruckna kanter, lösa smulor och matt, torr yta. Dra också ned för en kompakt, degig eller platt botten som inte har jäst. En grov, sandig och smulig snittyta, ojämna, trasiga kanter och bitar som spricker eller faller isär tyder på en torr kaka.
 4. textur: smörblandningen ska vara slät, fast och sammanhängande. Synliga sockerkorn, prickar, grynig, sprucken eller ojämn yta drar ned, liksom en blandning som är så lös att den väller ut ur kanterna.
 5. farg: ${fargSkala} ${farg}
@@ -605,7 +605,7 @@ function validKontroll(r) {
   const q = r.ruta, x = num(q?.x), y = num(q?.y), w = num(q?.w), h = num(q?.h);
   const ruta = [x, y, w, h].every(v => v != null) && w > .02 && h > .02 ? {x: clamp(x, 0, 1), y: clamp(y, 0, 1), w: clamp(w, 0, 1), h: clamp(h, 0, 1)} : null;
   return {godkand: r.godkand !== false, betyg: num(r.betyg), problem: strArr(r.problem), rad: String(r.rad || ''), ruta,
-    lapp: String(r.lapp ?? '').trim().slice(0, 12), flerBitar: r.flerBitar === true, flerFoton: r.flerFoton === true, fat: r.fat === true, fargstick: ['neutralt', 'varmt', 'kallt'].includes(r.fargstick) ? r.fargstick : '',
+    lapp: String(r.lapp ?? '').trim().slice(0, 12), flerBitar: r.flerBitar === true, flerFoton: r.flerFoton === true, fat: r.fat === true, flerKakor: r.flerKakor === true, fargstick: ['neutralt', 'varmt', 'kallt'].includes(r.fargstick) ? r.fargstick : '',
     vitReferens: String(r.vitReferens || '').slice(0, 60), tid: Date.now()};
 }
 function validAI(r) {
@@ -657,7 +657,7 @@ async function bedom(id, bi, force) {
     let k = force && b0.kontroll ? b0.kontroll : null;
     if (!k) {
       const overview = await toBlob(scaled(src, 1600), .88);
-      k = validKontroll(await sample.json(promptKontroll(), {images: [overview], signal: ctl.signal, cache: false}));
+      k = validKontroll(await sample.json(promptKontroll(P.get(id)?.nummer), {images: [overview], signal: ctl.signal, cache: false}));
       const cr = padRect(k.ruta), th = k.ruta ? scaled(src, 360, cr).toDataURL('image/jpeg', .72) : null;
       await updBit(id, bid, b => { b.kontroll = k; b.crop = cr; if (th) b.thumb = th; delete b.ai; delete b.matningar; delete b.justerad; });
       if (!k.godkand && !force) { busy = null; renderAll(); toast('Bilden räcker inte för en säker bedömning, se steg 1.'); return; }
@@ -708,6 +708,8 @@ function promptJamfor(items, how) {
   return `Du är huvuddomare i släkttävlingen "Mormorskakan".
 
 ${RECEPT}
+
+Erfarenhet från tidigare år: vinnaren skiljde ut sig genom tydliga, vita ljusa lager som var tjockare än hos de andra kakorna och genom att alla bitar på fatet såg likadana ut. Kakor med tunna, otydliga eller knappt synliga ljusa lager hamnade lägre även när bottnarna var fina.
 
 Vinnaren har mest lika tjocka, raka och jämna lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
 
@@ -876,7 +878,7 @@ function renderBusy() {
 }
 setInterval(() => { if (busy) renderBusy(); }, 1000);
 
-const lappNorm = s => String(s || '').replace(/\D/g, '');
+const lappAlt = s => String(s || '').match(/\d+/g) || [];
 const list = a => a.length ? '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '';
 function renderRight() {
   const R = $('#kRight'); const {p, b, bs} = curBit(); if (!R || !p) return;
@@ -884,8 +886,9 @@ function renderRight() {
   const sc = poang(p, live);
   const isBusy = busy && busy.id === p.id && busy.bit === sel && busy.kind !== 'foto';
   let h = `<div class="inl" style="margin-top:0"><label for="nummer">Tävlingsnummer:</label><input type="text" id="nummer" inputmode="numeric" maxlength="12" value="${esc(p.nummer || '')}" data-act="nummer"></div>`;
-  const lappar = [...new Set(bs.map(x => lappNorm(x.kontroll?.lapp)).filter(Boolean))];
-  if (p.nummer && lappar.some(l => l !== lappNorm(p.nummer))) h += `<div class="box bad">Nummerlappen på en bild ser ut att visa ${esc(lappar.join(', '))}, men deltagaren har nummer ${esc(p.nummer)}. Kontrollera att rätt kaka är fotograferad.</div>`;
+  const nr = lappAlt(p.nummer).join(''), alt = bs.map(x => lappAlt(x.kontroll?.lapp)).filter(a => a.length);
+  const lappar = [...new Set(alt.map(a => a.join(' eller ')))];
+  if (nr && alt.some(a => !a.includes(nr))) h += `<div class="box bad">Nummerlappen på en bild ser ut att visa ${esc(lappar.join(', '))}, men deltagaren har nummer ${esc(p.nummer)}. Kontrollera att rätt kaka är fotograferad.</div>`;
 
   // Cake result
   h += `<div class="step"><h3><span class="n">★</span>Kakans resultat</h3>`;
@@ -912,7 +915,7 @@ function renderRight() {
     h += `<div class="verdict ${b.kval.st}"><span><span class="dot ${b.kval.st}"></span>Snabbkontroll: ${lab}</span><span style="color:var(--mute);font-weight:600">${fmt(b.kval.betyg)} av 10</span></div>`;
     h += b.kval.rows.map(r => `<div class="qrow"><span>${esc(r.n)}</span><span><span class="dot ${r.st}"></span>${esc(r.t)}</span><span style="color:var(--mute)">${esc(r.v)}</span></div>`).join('');
   }
-  if (k) h += `<div class="box ${k.godkand ? '' : 'bad'}"><strong>Claudes kontroll:</strong> ${k.godkand ? 'Lagren går att bedöma' : 'Lagren går inte att mäta säkert'}${k.betyg != null ? ' (' + fmt(k.betyg) + ' av 10)' : ''}.${k.fat ? ' Ett fat med många bitar, en grupp av dem mäts.' : k.flerBitar ? ' Flera bitar syns, den tydligaste bedöms.' : ''}${k.flerFoton ? ' Bilden består av flera foton, det tydligaste bedöms.' : ''}${k.lapp ? ' Nummerlapp: ' + esc(k.lapp) + '.' : ''}${list(k.problem)}${k.rad ? `<div style="margin-top:4px">${esc(k.rad)}</div>` : ''}</div>`;
+  if (k) h += `<div class="box ${k.godkand ? '' : 'bad'}"><strong>Claudes kontroll:</strong> ${k.godkand ? 'Lagren går att bedöma' : 'Lagren går inte att mäta säkert'}${k.betyg != null ? ' (' + fmt(k.betyg) + ' av 10)' : ''}.${k.fat ? ' Ett fat med många bitar, en grupp av dem mäts.' : k.flerBitar ? ' Flera bitar syns, den tydligaste bedöms.' : ''}${k.flerFoton ? ' Bilden består av flera foton, det tydligaste bedöms.' : ''}${k.flerKakor ? ' Bilden visar flera kakor, bara den valda bedöms.' : ''}${k.lapp ? ' Nummerlapp: ' + esc(k.lapp) + '.' : ''}${list(k.problem)}${k.rad ? `<div style="margin-top:4px">${esc(k.rad)}</div>` : ''}</div>`;
   else if (sample) h += `<p class="hint">Claude gör en egen kontroll av bilden i första steget av bedömningen.</p>`;
   if (ai && !ai.kvalitet.godkand) h += `<div class="box bad"><strong>Vid bedömningen:</strong> ${ai.kvalitet.problem.map(esc).join('; ') || 'lagren gick inte att mäta'}. ${esc(ai.kvalitet.rad)}</div>`;
   h += `</div>`;
