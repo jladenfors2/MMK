@@ -16,7 +16,7 @@ App för släkttävlingen Mormorskakan. Alla bakar samma recept: en kaka i fem l
 
 | Kriterium | Vikt |
 |---|---|
-| Lika tjocka lager (uppmätt) | 35 % |
+| Jämna lager (uppmätt) | 35 % |
 | Tydlig avgränsning | 25 % |
 | Saftig sockerkaka | 20 % |
 | Slät smörblandning, inte kornig | 10 % |
@@ -24,10 +24,10 @@ App för släkttävlingen Mormorskakan. Alla bakar samma recept: en kaka i fem l
 
 Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoängen är snittet av två uträknade delar:
 
-- **Balans** = 10 × e^(−cv / 0,4), där cv är lagrens avvikelse från 20 % var. Fångar främst hur tjocka de ljusa lagren är jämfört med de bruna.
+- **Balans**: enligt originalreceptet ska de ljusa lagren vara tunnare än de bruna. Med r = ljusa lagrens tjocklek delat med de brunas ger r mellan 0,35 och 0,7 full poäng, 10. Under 0,35 blir poängen 10 − 20 × (0,35 − r), över 0,7 blir den 10 − 12 × (r − 0,7).
 - **Likformighet** = 10 × e^(−u / 0,2), där u är snittet av variationen mellan de bruna lagren, mellan de ljusa lagren och för varje lager mellan mätlinjerna, alltså längs biten.
 
-Med raka, jämna lager ger ljusa lager två tredjedelar så tjocka som de bruna cirka 8, hälften cirka 7, en tredjedel cirka 6,4 och en fjärdedel cirka 6. Böljande eller avsmalnande lager drar ned likformigheten. Uppdelningen kommer från bilder på toppkakor: nästan alla har tunna ljusa lager, och det som skiljer dem från resten är raka, parallella lager.
+Med raka, jämna lager ger ljusa lager mellan en tredjedel och två tredjedelar så tjocka som de bruna cirka 9,5–10 i jämnhet, en fjärdedel cirka 8,8, lika tjocka lager cirka 8 och ljusa lager en och en halv gång så tjocka som de bruna cirka 5. Böljande eller avsmalnande lager drar ned likformigheten.
 
 ## Körning
 

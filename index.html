@@ -162,7 +162,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .lb{display:grid;grid-template-columns:6em minmax(0,1fr) 3.8em;white-space:nowrap;gap:8px;align-items:center;font-size:14px}
 .lb .t{height:16px;border-radius:4px;position:relative;background:var(--panel)}
 .lb .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
-.lb .t::after{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;border-left:2px solid var(--acc)}
+.lb .t::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--id,50%);border-left:2px solid var(--acc)}
 .inl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .inl input{width:8em}
 .list{margin:4px 0;padding-left:1.2em}
@@ -224,7 +224,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="hgrid">
       <div>
         <h1>Mormorskakan</h1>
-        <p class="lede">Släkttävlingen där alla bakar samma recept. Fem lager, tre bruna i sockerkaka och två ljusa i smör och socker. Jämnast lager, skarpast gränser och bäst konsistens vinner.</p>
+        <p class="lede">Släkttävlingen där alla bakar samma recept. Fem lager, tre bruna i sockerkaka och två tunnare, ljusa i smör och socker. Jämnast lager, skarpast gränser och bäst konsistens vinner.</p>
         <div class="stats">
           <div class="stat"><b id="stN">0</b><span>deltagare</span></div>
           <div class="stat"><b id="stB">0</b><span>bedömda kakor</span></div>
@@ -251,11 +251,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div id="cards" class="cards"></div>
     <section class="guide" aria-labelledby="gH">
       <h2 id="gH">Så går bedömningen till</h2>
-      <p class="gl">Alla har bakat samma recept: tre bruna lager sockerkaka och två ljusa lager smör och socker. Kakorna bedöms bit för bit från foton, på fem kriterier. Kakans poäng är snittet av bitarna, högst 100.</p>
+      <p class="gl">Alla har bakat samma recept: tre bruna lager sockerkaka och två tunnare, ljusa lager smör och socker. Kakorna bedöms bit för bit från foton, på fem kriterier. Kakans poäng är snittet av bitarna, högst 100.</p>
       <div class="ggrid">
         <div class="gside"><div class="gbox">
           <h3>Det här bedöms</h3>
-          <div class="krow"><div class="khead"><span>Lika tjocka lager</span><b>35 %</b></div><div class="kbar"><i style="width:100%"></i></div><p>Alla fem lager lika tjocka, raka och parallella. Räknas ut från mätningar av lagren.</p><p>Drar ned: tunna ljusa lager, lager som böljar eller smalnar av, bottnar som är olika tjocka.</p></div>
+          <div class="krow"><div class="khead"><span>Jämna lager</span><b>35 %</b></div><div class="kbar"><i style="width:100%"></i></div><p>De bruna lagren lika tjocka, de ljusa lagren lika tjocka och tunnare än de bruna, enligt originalet. Raka och parallella lager. Räknas ut från mätningar av lagren.</p><p>Drar ned: ljusa lager lika tjocka som eller tjockare än de bruna, mycket tunna ljusa lager, lager som böljar eller smalnar av, bottnar som är olika tjocka.</p></div>
           <div class="krow"><div class="khead"><span>Tydlig avgränsning</span><b>25 %</b></div><div class="kbar"><i style="width:71%"></i></div><p>Skarpa, raka gränser mellan brunt och ljust.</p><p>Drar ned: lager som flyter ihop, smet som strimmats in i bottnarna, ljusa lager som knappt syns.</p></div>
           <div class="krow"><div class="khead"><span>Saftig sockerkaka</span><b>20 %</b></div><div class="kbar"><i style="width:57%"></i></div><p>Fin, tät porighet och mjuka kanter.</p><p>Drar ned: stora lufthål, torr och smulig snittyta, bitar som spricker, kompakta bottnar som inte jäst.</p></div>
           <div class="krow"><div class="khead"><span>Slät smörblandning</span><b>10 %</b></div><div class="kbar"><i style="width:29%"></i></div><p>Slät, fast och sammanhängande.</p><p>Drar ned: synliga sockerkorn, grynig eller strimmig yta, blandning som väller ut.</p></div>
@@ -273,12 +273,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
           <div class="gbox">
             <h3>Så räknas jämnheten</h3>
             <div class="stacks" aria-hidden="true">
-              <div class="stk"><div class="s"><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i></div><b>10</b><span>lika tjocka</span></div>
-              <div class="stk"><div class="s"><i style="flex:3"></i><i style="flex:2"></i><i style="flex:3"></i><i style="flex:2"></i><i style="flex:3"></i></div><b>8</b><span>två tredjedelar</span></div>
-              <div class="stk"><div class="s"><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i></div><b>7</b><span>hälften</span></div>
-              <div class="stk"><div class="s"><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i></div><b>6</b><span>en fjärdedel</span></div>
+              <div class="stk"><div class="s"><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i><i style="flex:1"></i><i style="flex:2"></i></div><b>10</b><span>hälften</span></div>
+              <div class="stk"><div class="s"><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i><i style="flex:1"></i><i style="flex:4"></i></div><b>9</b><span>en fjärdedel</span></div>
+              <div class="stk"><div class="s"><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i><i style="flex:1"></i></div><b>8</b><span>lika tjocka</span></div>
+              <div class="stk"><div class="s"><i style="flex:2"></i><i style="flex:3"></i><i style="flex:2"></i><i style="flex:3"></i><i style="flex:2"></i></div><b>5</b><span>tjockare ljusa</span></div>
             </div>
-            <p style="margin:0;font-size:15px">Poäng för raka lager, efter hur tjocka de ljusa lagren är jämfört med de bruna. Lagren mäts med linjer på flera ställen längs biten. Poängen väger ihop balansen mellan lagren med hur lika de bruna och de ljusa lagren är och om tjockleken håller längs biten. Böljande lager drar ned 1–3 poäng.</p>
+            <p style="margin:0;font-size:15px">Enligt originalet ska de ljusa lagren vara tunnare än de bruna. Full poäng ger ljusa lager mellan en tredjedel och sju tiondelar så tjocka som de bruna. Siffrorna gäller raka lager. Lagren mäts med linjer på flera ställen längs biten, och poängen väger också in hur lika de bruna och de ljusa lagren är och om tjockleken håller längs biten. Böljande lager drar ned 1–3 poäng.</p>
           </div>
           <div class="gbox">
             <h3>Steg för steg</h3>
@@ -303,7 +303,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <section id="vT" hidden></section>
 
-  <p class="foot">Poäng: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %. Fel antal lager eller fel ordning ger 10 poängs avdrag. Varje bit bedöms för sig och kakans poäng är snittet av bitarna. Lagerjämnheten räknas ut matematiskt från mätlinjerna, som snittet av balans (alla lager 20 %) och likformighet (bruna lager lika, ljusa lager lika, samma tjocklek längs biten). Raka lager där de ljusa är hälften så tjocka som de bruna ger cirka 7, en fjärdedel så tjocka cirka 6.</p>
+  <p class="foot">Poäng: jämna lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %. Varje bit bedöms för sig och kakans poäng är snittet av bitarna. Jämnheten räknas ut från mätlinjerna, som snittet av balans och likformighet. Balansen är full när de ljusa lagren är 35–70 % så tjocka som de bruna, enligt originalet där de ljusa lagren är tunnare. Likformigheten mäter att de bruna lagren är lika, de ljusa lagren lika och att tjockleken håller längs biten.</p>
 </main>
 
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -329,10 +329,14 @@ const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(',', '.')) ? +v.replace(',', '.') : null);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const FULL = {x: 0, y: 0, w: 1, h: 1};
-const JT = .4, UT = .2; // balans = 10 × e^(−cv / JT), likformighet = 10 × e^(−u / UT), jämnhet = snittet av dem
+const UT = .2; // likformighet = 10 × e^(−u / UT); jämnhet = snittet av balans och likformighet
+// Original recipe: light layers thinner than the brown ones. Full balance for light/brown 0.35–0.7.
+const RLO = .35, RHI = .7, IDEAL = [.25, .125, .25, .125, .25];
+const balansAv = r => clamp(r < RLO ? 10 - 20 * (RLO - r) : r > RHI ? 10 - 12 * (r - RHI) : 10, 0, 10);
+const ratioOf = a => ((a[1] + a[3]) / 2) / ((a[0] + a[2] + a[4]) / 3);
 
 const KRIT = [
-  {k: 'jamnhet', n: 'Lika tjocka lager', d: 'Räknas från mätlinjerna', w: .35},
+  {k: 'jamnhet', n: 'Jämna lager', d: 'Räknas från mätlinjerna', w: .35},
   {k: 'avgransning', n: 'Tydlig avgränsning', d: 'Skarpa, raka gränser utan inblandning', w: .25},
   {k: 'saftighet', n: 'Saftig sockerkaka', d: 'Fin, tät porighet utan hål, inte torr eller smulig', w: .20},
   {k: 'textur', n: 'Slät smörblandning', d: 'Inte kornig, sockret ska ha smält in', w: .10},
@@ -409,7 +413,7 @@ function linje(m) {
   return {andel, cv: Math.sqrt(avg(andel.map(x => (x - .2) ** 2))) / .2};
 }
 const sdev = a => { const m = avg(a); return Math.sqrt(avg(a.map(x => (x - m) ** 2))); };
-// Balans: how close the shares are to 20 % each (mostly the light/brown ratio).
+// Balans: light layers thinner than the brown ones, about a third to seven tenths as thick.
 // Likformighet: the brown layers alike, the light layers alike, and each layer
 // equally thick along the piece (compared between the lines).
 function jamnhet(ms) {
@@ -420,8 +424,8 @@ function jamnhet(ms) {
   const u = [avg(l.map(x => { const br = [x.andel[0], x.andel[2], x.andel[4]]; return sdev(br) / avg(br); })),
     avg(l.map(x => { const lj = [x.andel[1], x.andel[3]]; return sdev(lj) / Math.max(avg(lj), .1); }))];
   if (l.length > 1) u.push(avg([0, 1, 2, 3, 4].map(i => { const c = l.map(x => x.andel[i]); return sdev(c) / Math.max(avg(c), .1); })));
-  const ua = avg(u), balans = clamp(10 * Math.exp(-cv / JT), 0, 10), lik = clamp(10 * Math.exp(-ua / UT), 0, 10);
-  return {linjer: l, andel, cv, u: ua, balans, lik, maxdev: Math.max(...andel.map(a => Math.abs(a - .2))), poang: (balans + lik) / 2};
+  const ratio = avg(l.map(x => ratioOf(x.andel))), ua = avg(u), balans = balansAv(ratio), lik = clamp(10 * Math.exp(-ua / UT), 0, 10);
+  return {linjer: l, andel, cv, ratio, u: ua, balans, lik, maxdev: Math.max(...andel.map((a, i) => Math.abs(a - IDEAL[i]))), poang: (balans + lik) / 2};
 }
 function bitPoang(b, ms) {
   const s = {}, src = {};
@@ -597,7 +601,7 @@ function dropPhoto(p, b) {
 }
 
 /* ---------- Claude prompts ---------- */
-const RECEPT = `RECEPTET: Alla deltagare har bakat samma recept, en kaka i exakt fem lager. Från ena ytterkanten till den andra: brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka. Tre bruna lager och två ljusa.
+const RECEPT = `RECEPTET: Alla deltagare har bakat samma recept, en kaka i exakt fem lager. Från ena ytterkanten till den andra: brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka, ljus smör- och sockerblandning, brun sockerkaka. Tre bruna lager och två ljusa. Enligt originalet ska de ljusa lagren vara tunnare än de bruna.
 
 SÅ SER BILDERNA UT: Kakan skärs i små bitar och domaren bedömer en bit i taget. Varje bild visar en bit fotograferad på nära håll så att snittytan med lagren syns. Biten kan stå upp, ligga ned eller ligga snett, så lagren syns som ränder i valfri riktning. Bara snittytan visar lagren; ovansidan visar bara det översta bruna lagret. Bilderna tas ofta vid ett middagsbord i kvällsljus eller levande ljus, så de kan vara mörka, brusiga, något suddiga och ha ett varmt gul-, orange- eller rödstick. Ofta syns en lapp med ett nummer; den har ingen betydelse.
 
@@ -639,7 +643,7 @@ BILDERNA: Bild 1 är ett förstorat utsnitt med biten.${nImg > 1 ? ' Bild 2 är 
 ${ljus}
 
 KRITERIER, för den här biten:
-1. jamnhet: två delar som väger lika. Balans: alla fem lager ska vara lika tjocka, 20 % var. Nästan alla kakor, även de bästa, har ljusa lager som är tunnare än de bruna, ofta en femtedel till en tredjedel så tjocka. Det omvända finns också: tjocka ljusa lager och tunna, platta bottnar. Likformighet: de tre bruna lagren lika tjocka som varandra, de två ljusa lika tjocka som varandra, och varje lager lika tjockt längs hela biten, utan att bölja eller smalna av. Toppkakor känns igen på raka, parallella lager med jämn tjocklek. Tunna ljusa lager drar bara ned jamnhet, aldrig de andra kriterierna.
+1. jamnhet: två delar som väger lika. Balans: enligt originalreceptet ska de ljusa lagren vara tunnare än de bruna, inte lika tjocka. Idealet är ljusa lager ungefär en tredjedel till sju tiondelar så tjocka som de bruna. Mycket tunna ljusa lager, under en tredjedel, drar ned något. Ljusa lager lika tjocka som de bruna drar ned, och ljusa lager tjockare än de bruna, med tunna, platta bottnar, drar ned mycket. Likformighet: de tre bruna lagren lika tjocka som varandra, de två ljusa lika tjocka som varandra, och varje lager lika tjockt längs hela biten, utan att bölja eller smalna av. Toppkakor känns igen på raka, parallella lager med jämn tjocklek. Tunna ljusa lager drar bara ned jamnhet, aldrig de andra kriterierna.
 2. avgransning: skarpa, raka och tydliga gränser. Dra ned för vågiga gränser, lager som flyter ihop, ljust lager som saknas eller är avbrutet på delar av biten, smet som runnit in i grannlagret eller ut över snittytan, lager som går ihop vid kanten, smörblandning som strimmats in i sockerkakan så att den ser marmorerad ut, och ljusa lager som knappt syns alls. Syns de ljusa lagren knappt på en kaka medan andra kakor i samma ljus har tydliga ränder, ligger felet i kakan: ge mycket låg avgransning och jamnhet. Ett tunt ljust lager med skarpa kanter är tydligt avgränsat.
 3. saftighet: bottnarnas kvalitet. Bäst är en jämn, fin och tät porighet utan hål, mjuka kanter och svag glans. Dra ned för stora lufthål eller grov, luftig struktur, smuliga eller spruckna kanter, lösa smulor och matt, torr yta. Dra också ned för en kompakt, degig eller platt botten som inte har jäst. En grov, sandig och smulig snittyta, ojämna, trasiga kanter och bitar som spricker eller faller isär tyder på en torr kaka.
 4. textur: smörblandningen ska vara slät, fast och sammanhängande. Synliga sockerkorn, prickar, grynig, sprucken eller ojämn yta drar ned, liksom en blandning som är så lös att den väller ut ur kanterna.
@@ -649,7 +653,7 @@ STEG 1, KVALITET: ${force ? 'Domaren har valt att bedöma även om bilden har br
 
 STEG 2, MÄTNING (viktigast): Dra 2–3 raka mätlinjer tvärs över lagren på olika ställen längs biten, till exempel nära ena änden, i mitten och nära andra änden, så fångas både tjockleken och om den varierar längs biten. Varje linje går vinkelrätt mot ränderna, från den yttre kanten av det ena yttre bruna lagret ("a") till den yttre kanten av det andra ("b"), och passerar exakt fem lager. Ligger bitar staplade, mät bara den bit som syns i mitten av bild 1. Visar bild 1 flera bitar av samma kaka bredvid varandra, dra en linje på var och en av 2–3 olika bitar i stället, så att skillnader mellan bitarna räknas som ojämnhet; bedöm då alla kriterier för bitarna tillsammans. Fotograferas bitarna snett uppifrån syns ibland bitens sida eller ovansida intill snittytan och får det yttersta lagret att se tjockare ut; mät bara själva snittytan. Mät i bitens mittparti och undvik den yttersta centimetern vid kanterna, där kniven tryckt ihop lagren; tydlig avsmalning mot kanten nämner du i motiveringen. Ange a och b som [x, y], andelar av bild 1:s bredd och höjd (0–1, från övre vänstra hörnet). Ange sedan de fyra inre gränserna som andelar av sträckan från a till b ("granser", stigande, tre decimaler). Helt lika lager ger [0.2, 0.4, 0.6, 0.8]; ljusa lager som är hälften så tjocka som de bruna ger ungefär [0.25, 0.375, 0.625, 0.75]. Om lagren böljar eller smalnar av, lägg linjerna där skillnaden syns, så att variationen kommer med. Gränsen ligger exakt där färgen skiftar mellan brunt och ljust. Mätningen räknas om till jämnhetspoäng matematiskt, så precision är viktigare än allt annat. Ange din säkerhet 0–1 för varje linje.
 
-STEG 3, STRUKTUR OCH POÄNG: Räkna lagren och kontrollera ordningen brun-ljus-brun-ljus-brun. Ge poäng 0–10 med en decimal för alla fem kriterier och säkerhet 0–1 för varje. Skala: 10 perfekt, 8 mycket bra, 6 godkänt med tydliga brister, 4 stora brister, 2 misslyckat. Jämförelsepunkter för jamnhet, med raka och jämna lager: alla lika tjocka 9–10; ljusa lager två tredjedelar så tjocka som de bruna ca 8; hälften så tjocka ca 7; en tredjedel ca 6,4; en fjärdedel ca 6; en femtedel ca 5,9; ljusa lager en och en halv gång så tjocka som de bruna ca 7,7. Lätt böljande eller avsmalnande lager drar ned ca 1, tydligt böljande 2–3, och bruna lager som skiljer sig mycket åt lika mycket. Bedöm kakan, inte fotot: dra inte ned poäng för dålig belysning eller oskärpa, sänk i stället säkerheten. Skilj på kakfel och fotofel genom att jämföra med annat i bilden: är bitens ytterkanter, underlaget eller text i bilden skarpare än gränserna mellan lagren, eller syns de ljusa lagren bara som tunna, otydliga strimmor som sugits in i sockerkakan, då ligger felet i kakan och ska ge lägre poäng för avgränsning och jämnhet. Använd hela skalan och decimalerna så att bitar kan skiljas åt. Riktmärken från tidigare tävlingar: en vinnarkaka har raka, parallella och skarpa lager med ljusa lager drygt hälften så tjocka som de bruna, fin och tät porighet och en slät, vit smörblandning, och får 8–9,5 på de flesta kriterier. En medelmåttig kaka med tunna, böljande ljusa lager, smörblandning som strimmats in i bottnarna, torra och smuliga bottnar som spricker och en strimmig smörblandning med bruna inslag får ungefär 4 i avgränsning, 3–4 i saftighet och 5 i textur och färg.
+STEG 3, STRUKTUR OCH POÄNG: Räkna lagren och kontrollera ordningen brun-ljus-brun-ljus-brun. Ge poäng 0–10 med en decimal för alla fem kriterier och säkerhet 0–1 för varje. Skala: 10 perfekt, 8 mycket bra, 6 godkänt med tydliga brister, 4 stora brister, 2 misslyckat. Jämförelsepunkter för jamnhet, med raka och jämna lager: ljusa lager mellan en tredjedel och två tredjedelar så tjocka som de bruna 9,5–10; en fjärdedel ca 8,8; en femtedel ca 8,3; en tiondel ca 7,3; alla fem lager lika tjocka ca 8; ljusa lager en och en halv gång så tjocka som de bruna ca 5. Lätt böljande eller avsmalnande lager drar ned ca 1, tydligt böljande 2–3, och bruna lager som skiljer sig mycket åt lika mycket. Bedöm kakan, inte fotot: dra inte ned poäng för dålig belysning eller oskärpa, sänk i stället säkerheten. Skilj på kakfel och fotofel genom att jämföra med annat i bilden: är bitens ytterkanter, underlaget eller text i bilden skarpare än gränserna mellan lagren, eller syns de ljusa lagren bara som tunna, otydliga strimmor som sugits in i sockerkakan, då ligger felet i kakan och ska ge lägre poäng för avgränsning och jämnhet. Använd hela skalan och decimalerna så att bitar kan skiljas åt. Riktmärken från tidigare tävlingar: en vinnarkaka har raka, parallella och skarpa lager med ljusa lager drygt hälften så tjocka som de bruna, fin och tät porighet och en slät, vit smörblandning, och får 8–9,5 på de flesta kriterier. En medelmåttig kaka med tunna, böljande ljusa lager, smörblandning som strimmats in i bottnarna, torra och smuliga bottnar som spricker och en strimmig smörblandning med bruna inslag får ungefär 4 i avgränsning, 3–4 i saftighet och 5 i textur och färg.
 
 Svara endast med JSON enligt exemplet:
 {"kvalitet":{"godkand":true,"betyg":7,"problem":[],"rad":""},
@@ -775,7 +779,7 @@ ${RECEPT}
 
 Erfarenhet från tidigare år: vinnaren skiljde ut sig genom tydliga, vita ljusa lager som var tjockare än hos de andra kakorna och genom att alla bitar på fatet såg likadana ut. Kakor med tunna, otydliga eller knappt synliga ljusa lager hamnade lägre även när bottnarna var fina.
 
-Vinnaren har mest lika tjocka, raka och jämna lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
+Vinnaren har bruna lager som är lika tjocka, ljusa lager som är lika tjocka och tunnare än de bruna, raka och jämna lager och skarpast avgränsning, saftigast sockerkaka och en slät, ren och ljus smörblandning.
 
 ${how} Varje bild visar en representativ bit av kakan.
 
@@ -1005,11 +1009,11 @@ function renderRight() {
   h += `<div class="step"><h3><span class="n">3</span>Lagermätning</h3>`;
   if (j) {
     const hc = num(p.hojdCm);
-    h += `<p style="margin:0 0 6px">Snitt av ${j.linjer.length} ${j.linjer.length === 1 ? 'mätlinje' : 'mätlinjer'}. Balans mellan lagren <strong>${fmt(j.balans)}</strong> (variation ${fmt(j.cv * 100)} %), likformighet <strong>${fmt(j.lik)}</strong> (variation ${fmt(j.u * 100)} %${j.linjer.length < 2 ? ', mät på fler ställen för att fånga skillnader längs biten' : ''}). Jämnhet: <strong>${fmt(j.poang)}</strong>. Största avvikelse från idealet 20 %: <strong>${fmt(j.maxdev * 100)} procentenheter</strong>.${b.justerad ? ' Mätningen är justerad för hand.' : ''}</p>
-      <div class="lbars">${j.andel.map((a, i) => `<div class="lb"><span><span class="sw" style="background:${LAYER[i % 2]}"></span>Lager ${i + 1}</span><span class="t"><i style="width:${clamp(a / .4, 0, 1) * 100}%;background:${LAYER[i % 2]}"></i></span><span style="text-align:right">${fmt(a * 100)} %</span></div>`).join('')}</div>
-      <p class="hint" style="margin-top:0">Röda strecket markerar idealet, 20 % per lager.</p>
-      <div class="scroll"><table><thead><tr><th>Linje</th>${[1, 2, 3, 4, 5].map(i => `<th class="num">${i}</th>`).join('')}<th class="num">Var.</th><th></th></tr></thead><tbody>
-      ${ms.map((m, i) => { const l = linje(m); return l ? `<tr><td>${i + 1}${num(m.saker) != null && !b.justerad ? ` <small style="color:var(--mute)">${Math.round(m.saker * 100)} %</small>` : ''}</td>${l.andel.map(a => `<td class="num">${fmt(a * 100, 0)}</td>`).join('')}<td class="num">${fmt(l.cv * 100, 0)} %</td><td><button class="small ghost" data-act="delm" data-m="${i}" aria-label="Ta bort mätlinje ${i + 1}">Ta bort</button></td></tr>` : ''; }).join('')}
+    h += `<p style="margin:0 0 6px">Snitt av ${j.linjer.length} ${j.linjer.length === 1 ? 'mätlinje' : 'mätlinjer'}. Balans <strong>${fmt(j.balans)}</strong> (ljusa lager ${fmt(j.ratio * 100, 0)} % av de bruna, idealet är 35–70 %), likformighet <strong>${fmt(j.lik)}</strong> (variation ${fmt(j.u * 100)} %${j.linjer.length < 2 ? ', mät på fler ställen för att fånga skillnader längs biten' : ''}). Jämnhet: <strong>${fmt(j.poang)}</strong>.${b.justerad ? ' Mätningen är justerad för hand.' : ''}</p>
+      <div class="lbars">${j.andel.map((a, i) => `<div class="lb"><span><span class="sw" style="background:${LAYER[i % 2]}"></span>Lager ${i + 1}</span><span class="t" style="--id:${IDEAL[i] / .4 * 100}%"><i style="width:${clamp(a / .4, 0, 1) * 100}%;background:${LAYER[i % 2]}"></i></span><span style="text-align:right">${fmt(a * 100)} %</span></div>`).join('')}</div>
+      <p class="hint" style="margin-top:0">Röda strecket markerar idealet: bruna lager lika tjocka och ljusa lager ungefär hälften så tjocka som de bruna.</p>
+      <div class="scroll"><table><thead><tr><th>Linje</th>${[1, 2, 3, 4, 5].map(i => `<th class="num">${i}</th>`).join('')}<th class="num">Ljus/brun</th><th></th></tr></thead><tbody>
+      ${ms.map((m, i) => { const l = linje(m); return l ? `<tr><td>${i + 1}${num(m.saker) != null && !b.justerad ? ` <small style="color:var(--mute)">${Math.round(m.saker * 100)} %</small>` : ''}</td>${l.andel.map(a => `<td class="num">${fmt(a * 100, 0)}</td>`).join('')}<td class="num">${fmt(ratioOf(l.andel) * 100, 0)} %</td><td><button class="small ghost" data-act="delm" data-m="${i}" aria-label="Ta bort mätlinje ${i + 1}">Ta bort</button></td></tr>` : ''; }).join('')}
       </tbody></table></div>
       <div class="inl"><label for="hojd">Kakans höjd i cm (valfritt):</label><input type="number" id="hojd" inputmode="decimal" min="1" max="30" step="0.1" value="${hc ?? ''}" data-act="hojd"></div>
       ${hc ? `<table><thead><tr><th>Lager</th><th class="num">Tjocklek</th><th class="num">Avvikelse</th></tr></thead><tbody>${j.andel.map((a, i) => `<tr><td><span class="sw" style="background:${LAYER[i % 2]}"></span>${i + 1}. ${i % 2 ? 'Smörblandning' : 'Sockerkaka'}</td><td class="num">${fmt(a * hc * 10)} mm</td><td class="num">${(a - .2) >= 0 ? '+' : '−'}${fmt(Math.abs(a - .2) * hc * 10)} mm</td></tr>`).join('')}</tbody></table>` : ''}`;
@@ -1081,7 +1085,7 @@ function underlagText(u) {
 const presSig = rk => rk.slice(0, 4).map(x => x.p.id + ':' + fmt(x.tot)).join('|');
 function promptPres(us) {
   const rows = us.map(u => `Plats ${u.plats}: totalpoäng ${fmt(u.x.tot)}; ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(u.x.s[k])).join(', ')}. ${underlagText(u).join(' ')}${u.not ? ' Domaranteckning: ' + u.not : ''}`).join('\n');
-  return `Du hjälper den som ska presentera resultatet i släkttävlingen "Mormorskakan" inför släkten. Alla har bakat samma kaka i fem lager: tre bruna i sockerkaka och två ljusa i smör och socker. Bedömningen: lika tjocka lager 35 %, tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %.
+  return `Du hjälper den som ska presentera resultatet i släkttävlingen "Mormorskakan" inför släkten. Alla har bakat samma kaka i fem lager: tre bruna i sockerkaka och två ljusa i smör och socker. Bedömningen: jämna lager 35 % (bruna lager lika tjocka, ljusa lager lika tjocka och tunnare än de bruna), tydlig avgränsning 25 %, saftig sockerkaka 20 %, slät smörblandning 10 %, ren färg på smörblandningen 10 %.
 
 Underlag för topp tre, där "ettan", "tvåan" och "trean" syftar på placeringarna:
 ${rows}
