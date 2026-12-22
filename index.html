@@ -435,7 +435,6 @@ function bitPoang(b, ms) {
   }
   return {s, src};
 }
-const strukturFel = p => !p.strukturOk && bitar(p).some(b => b.ai?.struktur && (num(b.ai.struktur.antalLager) !== 5 || b.ai.struktur.ordningKorrekt === false));
 function poang(p, live) {
   const bs = bitar(p).map((b, i) => bitPoang(b, live && live.bi === i ? live.ms : null));
   const s = {}, src = {}, per = {};
@@ -447,9 +446,8 @@ function poang(p, live) {
     else { s[k] = null; src[k] = null; }
   }
   const done = KRIT.every(({k}) => s[k] != null);
-  let tot = null, avdrag = 0;
-  if (done) { tot = KRIT.reduce((a, {k, w}) => a + w * s[k], 0) * 10; if (strukturFel(p)) { avdrag = 10; tot = Math.max(0, tot - 10); } tot = r1(tot); }
-  return {s, src, per, tot, avdrag, n: bs.filter(x => KRIT.some(({k}) => x.s[k] != null)).length};
+  const tot = done ? r1(KRIT.reduce((a, {k, w}) => a + w * s[k], 0) * 10) : null;
+  return {s, src, per, tot, n: bs.filter(x => KRIT.some(({k}) => x.s[k] != null)).length};
 }
 function ranked() {
   const sc = [...P.values()].map(p => ({p, ...poang(p)})).filter(x => x.tot != null);
@@ -771,7 +769,7 @@ function promptJamfor(items, how) {
   const rows = items.map((x, i) => {
     const all = bitar(x.p).flatMap(b => b.matningar || []), j = jamnhet(all), b = basta(x.p), sk = b?.ai?.saker || {};
     const osaker = KRIT.filter(({k}) => sk[k] != null && sk[k] < .5).map(({k}) => KORT[k].toLowerCase());
-    return `Kaka ${i + 1}: totalpoäng ${fmt(x.tot)} (snitt av ${x.n} ${x.n === 1 ? 'bit' : 'bitar'}); ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(x.s[k])).join(', ')}${j ? `; uppmätta lagerandelar ${j.andel.map(a => fmt(a * 100)).join(' / ')} % (balans ${fmt(j.balans)}, likformighet ${fmt(j.lik)})` : ''}${osaker.length ? '; osäkert på fotot: ' + osaker.join(', ') : ''}${x.avdrag ? '; strukturavdrag 10 p' : ''}${b?.kontroll?.fargstick && b.kontroll.fargstick !== 'neutralt' ? '; fotot har ' + b.kontroll.fargstick + 't färgstick' : ''}${b?.ai?.sammanfattning ? '; anteckning: ' + b.ai.sammanfattning : ''}`;
+    return `Kaka ${i + 1}: totalpoäng ${fmt(x.tot)} (snitt av ${x.n} ${x.n === 1 ? 'bit' : 'bitar'}); ${KRIT.map(({k}) => KORT[k] + ' ' + fmt(x.s[k])).join(', ')}${j ? `; uppmätta lagerandelar ${j.andel.map(a => fmt(a * 100)).join(' / ')} % (balans ${fmt(j.balans)}, likformighet ${fmt(j.lik)})` : ''}${osaker.length ? '; osäkert på fotot: ' + osaker.join(', ') : ''}${b?.kontroll?.fargstick && b.kontroll.fargstick !== 'neutralt' ? '; fotot har ' + b.kontroll.fargstick + 't färgstick' : ''}${b?.ai?.sammanfattning ? '; anteckning: ' + b.ai.sammanfattning : ''}`;
   }).join('\n');
   return `Du är huvuddomare i släkttävlingen "Mormorskakan".
 
@@ -958,9 +956,8 @@ function renderRight() {
 
   // Cake result
   h += `<div class="step"><h3><span class="n">★</span>Kakans resultat</h3>`;
-  if (sc.tot != null) h += `<div class="total"><b>${fmt(sc.tot)}</b><span>av 100 poäng, snitt av ${sc.n} ${sc.n === 1 ? 'bit' : 'bitar'}${sc.avdrag ? ', varav 10 poängs strukturavdrag' : ''}</span></div>`;
+  if (sc.tot != null) h += `<div class="total"><b>${fmt(sc.tot)}</b><span>av 100 poäng, snitt av ${sc.n} ${sc.n === 1 ? 'bit' : 'bitar'}</span></div>`;
   else h += `<p class="hint" style="margin-top:0">${bs.length ? 'Bedöm minst en bit för att få kakans poäng. Fler bitar ger en säkrare bedömning.' : 'Fotografera en bit i taget. En bit räcker, två eller tre ger en säkrare bedömning.'}</p>`;
-  if (strukturFel(p)) h += `<div class="box bad">Claude ser fel antal lager eller fel ordning på minst en bit. <div class="toolbar"><button class="small" data-act="strukturok">Strukturen är korrekt, ta bort avdraget</button></div></div>`;
   if (bs.length) h += KRIT.map(({k, n}) => {
     const v = sc.s[k], src = sc.src[k], per = sc.per[k];
     const tag = src === 'manuell' ? 'justerad' : src === 'matt' ? 'uppmätt' : src === 'ai' ? 'Claude' : '';
@@ -1058,7 +1055,7 @@ function underlag(rk) {
     let mot = null;
     if (nx) {
       const d = KRIT.map(({k, w}) => ({k, p: w * (x.s[k] - nx.s[k]) * 10})).sort((a, b) => b.p - a.p);
-      mot = {namn: nx.p.namn, plats: i + 2, diff: x.tot - nx.tot, plus: d.filter(o => o.p >= .3).slice(0, 2), minus: d.filter(o => o.p <= -.3).slice(-1), avdrag: nx.avdrag && !x.avdrag};
+      mot = {namn: nx.p.namn, plats: i + 2, diff: x.tot - nx.tot, plus: d.filter(o => o.p >= .3).slice(0, 2), minus: d.filter(o => o.p <= -.3).slice(-1)};
     }
     return {x, plats: i + 1, styrkor, mot, ratio: ratioText(x.p), cmp: why.get(x.p.id) || '', not: best?.ai?.sammanfattning || ''};
   });
@@ -1074,7 +1071,6 @@ function underlagText(u) {
     else {
       let s = m.diff < .5 ? `Mycket jämnt mot ${vs}, bara ${fmt(m.diff)} poäng skilde` : `Före ${vs} med ${fmt(m.diff)} poäng`;
       if (m.plus.length) s += ', främst tack vare ' + m.plus.map(o => `${BATTRE[o.k]} (+${fmt(o.p)} p)`).join(' och ');
-      if (m.avdrag) s += (m.plus.length ? ', och ' : ', ') + `${vs} fick avdrag för fel lagerstruktur`;
       t.push(s + '.');
       if (m.minus.length) t.push(`${vs[0].toUpperCase() + vs.slice(1)} hade ${BATTRE[m.minus[0].k]} (${fmt(m.minus[0].p)} p), men det räckte inte.`);
     }
@@ -1150,7 +1146,7 @@ function renderTopp() {
   h += presHTML(rk);
   const why = new Map((meta.jamforelse?.ordning || []).map(o => [o.id, o.motivering]));
   h += rk.map((x, i) => { const th = cover(x.p); return `<div class="rank"><span class="pl">${i + 1}</span><span class="mini">${th ? `<img alt="" src="${esc(th)}">` : ''}</span>
-    <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a>${x.p.nummer ? ` <small style="color:var(--mute)">nr ${esc(x.p.nummer)}</small>` : ''} <small style="color:var(--mute)">${x.n} ${x.n === 1 ? 'bit' : 'bitar'}</small><div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}${x.avdrag ? '<span class="bad">−10 struktur</span>' : ''}</div></div>
+    <div><a href="#kaka-${esc(x.p.id)}">${esc(x.p.namn)}</a>${x.p.nummer ? ` <small style="color:var(--mute)">nr ${esc(x.p.nummer)}</small>` : ''} <small style="color:var(--mute)">${x.n} ${x.n === 1 ? 'bit' : 'bitar'}</small><div class="subs">${KRIT.map(({k}) => `<span>${KORT[k]} ${fmt(x.s[k])}</span>`).join('')}</div></div>
     <span class="score">${fmt(x.tot)}</span>
     <span class="mv"><button data-act="up" data-id="${esc(x.p.id)}" aria-label="Flytta upp" ${i === 0 ? 'disabled' : ''}>▲</button><button data-act="down" data-id="${esc(x.p.id)}" aria-label="Flytta ned" ${i === rk.length - 1 ? 'disabled' : ''}>▼</button></span>
     ${why.get(x.p.id) ? `<p class="why">${esc(why.get(x.p.id))}</p>` : ''}</div>`; }).join('');
@@ -1216,7 +1212,6 @@ document.addEventListener('click', async e => {
       await saveP(q); dropPhoto(p, b); renderKaka(true);
     }
   }
-  else if (act === 'strukturok' && p) { const q = norm(p); q.strukturOk = true; saveP(q); }
   else if (act === 'reset' && p) { const q = norm(p); if (q.manuell) delete q.manuell[t.dataset.k]; saveP(q); }
   else if (act === 'rename' && p) { const n = await ask('Byt namn', '', {input: p.namn, okText: 'Spara'}); if (n) { const q = norm(P.get(p.id)); q.namn = n; saveP(q); } }
   else if (act === 'delete' && p) {

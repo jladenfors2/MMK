@@ -22,7 +22,7 @@ App för släkttävlingen Mormorskakan. Alla bakar samma recept: en kaka i fem l
 | Slät smörblandning, inte kornig | 10 % |
 | Ren färg på smörblandningen | 10 % |
 
-Fel antal lager eller fel ordning ger 10 poängs avdrag. Jämnhetspoängen är snittet av två uträknade delar:
+Jämnhetspoängen är snittet av två uträknade delar:
 
 - **Balans**: enligt originalreceptet ska de ljusa lagren vara tunnare än de bruna. Med r = ljusa lagrens tjocklek delat med de brunas ger r mellan 0,35 och 0,7 full poäng, 10. Under 0,35 blir poängen 10 − 20 × (0,35 − r), över 0,7 blir den 10 − 12 × (r − 0,7).
 - **Likformighet** = 10 × e^(−u / 0,2), där u är snittet av variationen mellan de bruna lagren, mellan de ljusa lagren och för varje lager mellan mätlinjerna, alltså längs biten.
